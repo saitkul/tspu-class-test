@@ -1,7 +1,7 @@
 #!/bin/sh
 # ============================================================
 #  TSPU test - CLI-ядро приложения luci-app-tspu-test
-#  Запуск «класс-теста ТСПУ» (ядро tspu-class-test v3.1.4) через
+#  Запуск «класс-теста ТСПУ» (ядро tspu-class-test v3.1) через
 #  blockcheck2 из /opt/zapret2. Определяет, какие механики
 #  десинхронизации пропускает ТСПУ провайдера (34 стратегии,
 #  TLS 1.2 + 1.3, SCANLEVEL=force), печатает вердикт «КЛАСС ТСПУ».
@@ -159,7 +159,7 @@ rt_champ_ok() {
 	return 0
 }
 
-#  Фоновый раннер: ядро tspu-class-test v3.1.4.
+#  Фоновый раннер: ядро tspu-class-test v3.1.
 #  Несколько доменов = несколько последовательных прогонов blockcheck2,
 #  у каждого свой лог, ИТОГ и секция отчёта (blockcheck2 принимает
 #  только один домен за прогон).
@@ -173,7 +173,7 @@ do_run() {
 	A=$AWKF
 	L=/tmp/class_test.log
 	RFULL=/tmp/class_report.txt
-	SCRIPT_VER="TSPU test @APP_VERSION@ (ядро tspu-class-test v3.1.4): 34 стратегии, IPv6-проба, проверка адаптивности, SCANLEVEL=force"
+	SCRIPT_VER="TSPU test @APP_VERSION@ (ядро tspu-class-test v3.1): 34 стратегии, IPv6-проба, проверка адаптивности, SCANLEVEL=force"
 
 	echo $$ > "$PIDF"
 	# Лог прогона начинается с ЧИСТОГО листа: прежнее содержимое (хвост остановленного
@@ -1945,7 +1945,18 @@ case "${1:-}" in
 				echo "Подбор запущен фоном: ЭТАП 1/2 — слушание $SEC с (смотрите YouTube!), затем ЭТАП 2/2 — прогоны кандидатов. Статус обновляется сам."
 				;;
 			nodesbg)
-				pgrep -f '[y]tsniff' >/dev/null 2>&1 && { echo "Уже слушаю."; exit 0; }
+				if pgrep -f '[y]tsniff' >/dev/null 2>&1; then
+					# Честный отказ с причиной (полевой кейс: ставили 30 с - продолжалось
+					# прежнее 180-с слушание, кнопка молча игнорировала новое время)
+					_LEFT=0
+					if [ -f /tmp/tspu_yt.start ] && [ -f /tmp/tspu_yt.sec ]; then
+						_ELAPSED=$(( $(date +%s) - $(cat /tmp/tspu_yt.start 2>/dev/null || echo 0) ))
+						_LEFT=$(( $(cat /tmp/tspu_yt.sec 2>/dev/null || echo 0) - _ELAPSED ))
+						[ "$_LEFT" -lt 0 ] && _LEFT=0
+					fi
+					echo "Слушание УЖЕ идёт (осталось ~${_LEFT} с). Новое время (${SEC:-180} с) не применено - остановите слушание и запустите снова, либо дождитесь завершения."
+					exit 0
+				fi
 				[ -x /usr/bin/ytsniff ] || { echo "state=error msg=Нет /usr/bin/ytsniff"; exit 1; }
 				SEC=${2:-180}
 				case "$SEC" in ''|*[!0-9]*) SEC=180 ;; esac
@@ -2348,7 +2359,7 @@ CAND
 		fi
 		;;
 	*)
-		echo "TSPU test - определение класса ТСПУ провайдера (ядро tspu-class-test v3.1.4)"
+		echo "TSPU test - определение класса ТСПУ провайдера (ядро tspu-class-test v3.1)"
 		echo "Использование: tspu-test start ... | stop | status | log | clearlog | prod start|stop|status|log | validate start|stop|status|log | canary start|stop|status|log | ech ДОМЕН | profiles"
 		exit 1
 		;;

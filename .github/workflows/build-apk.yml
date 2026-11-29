@@ -26,7 +26,7 @@ jobs:
           find apk-data -type f -exec chmod 644 {} +
           chmod 755 apk-data/usr/bin/tspu-test apk-data/usr/bin/utlscurl apk-data/usr/bin/ytsniff apk-data/usr/share/tspu-test/ytbest.sh
           # Версия в SCRIPT_VER и в version-файл для LuCI
-          sed -i 's/@APP_VERSION@/3.0/' apk-data/usr/bin/tspu-test apk-data/usr/share/tspu-test/version apk-data/usr/lib/lua/luci/view/tspu-test/test.htm
+          sed -i 's/@APP_VERSION@/3.1/' apk-data/usr/bin/tspu-test apk-data/usr/share/tspu-test/version apk-data/usr/lib/lua/luci/view/tspu-test/test.htm
 
       - name: Create package scripts
         run: |
@@ -40,7 +40,7 @@ jobs:
           exit 0
           EOF
           cp apk-scripts/post-install apk-scripts/post-upgrade
-          # pre-deinstall: полная stop-цепочка как в uninstall.sh (ревью 3.3.0:
+          # pre-deinstall: полная stop-цепочка как в uninstall.sh (ревью 3.3.1:
           # uninstall оставлял живыми канарейку/прод/валидатор/ytbest и ytsniff)
           cat > apk-scripts/pre-deinstall <<'EOF'
           #!/bin/sh
@@ -85,18 +85,18 @@ jobs:
           sudo chown -R 0:0 apk-data apk-scripts
           ./sbin/apk.static mkpkg \
             --info "name:luci-app-tspu-test" \
-            --info "version:3.0" \
+            --info "version:3.1" \
             --info "arch:noarch" \
-            --info "description:TSPU test - определение класса ТСПУ провайдера для Zapret2 (34 стратегии, IPv6-проба, проверка адаптивности, вкладки Транспорт и Подбор, SCANLEVEL=force, вердикт КЛАСС ТСПУ и рекомендация). Ядро tspu-class-test v3.0." \
+            --info "description:TSPU test - определение класса ТСПУ провайдера для Zapret2 (34 стратегии, IPv6-проба, проверка адаптивности, вкладки Транспорт и Подбор, SCANLEVEL=force, вердикт КЛАСС ТСПУ и рекомендация). Ядро tspu-class-test v3.1." \
             --info "license:MIT" \
             --info "depends:libc luci-base curl luci-lua-runtime" \
             --script "post-install:apk-scripts/post-install" \
             --script "post-upgrade:apk-scripts/post-upgrade" \
             --script "pre-deinstall:apk-scripts/pre-deinstall" \
             --script "post-deinstall:apk-scripts/post-deinstall" \
-          --output luci-app-tspu-test-3.0.apk \
+          --output luci-app-tspu-test-3.1.apk \
           --files apk-data
-          ls -la luci-app-tspu-test-3.0.apk
+          ls -la luci-app-tspu-test-3.1.apk
 
       - name: Verify package installs into clean root
         run: |
@@ -105,7 +105,7 @@ jobs:
           # depends - содержимое (data) идентично публикуемому пакету.
           ./sbin/apk.static mkpkg \
             --info "name:luci-app-tspu-test" \
-            --info "version:3.0" \
+            --info "version:3.1" \
             --info "arch:noarch" \
             --info "license:MIT" \
             --output /tmp/verify-nodeps.apk \
@@ -124,10 +124,10 @@ jobs:
           grep -c "tspu-quote" /tmp/troot/usr/lib/lua/luci/view/tspu-test/test.htm
           grep -c "parseStatus" /tmp/troot/usr/lib/lua/luci/view/tspu-test/test.htm
           grep -c "indexOf('=== ИТОГ')" /tmp/troot/usr/lib/lua/luci/view/tspu-test/test.htm
-          grep -c "версия: v3.0" /tmp/troot/usr/lib/lua/luci/view/tspu-test/test.htm
+          grep -c "версия: v3.1" /tmp/troot/usr/lib/lua/luci/view/tspu-test/test.htm
           grep -c "Date.now()" /tmp/troot/usr/lib/lua/luci/view/tspu-test/test.htm
           grep -c "pkg_version" /tmp/troot/usr/lib/lua/luci/controller/tspu-test.lua
-          grep -c "SCRIPT_VER=\"TSPU test 3.0" /tmp/troot/usr/bin/tspu-test
+          grep -c "SCRIPT_VER=\"TSPU test 3.1" /tmp/troot/usr/bin/tspu-test
           grep -c "blockcheck2.sh" /tmp/troot/usr/bin/tspu-test
           grep -c "РЕКОМЕНДАЦИЯ (" /tmp/troot/usr/bin/tspu-test
           grep -c "tspuPrompt" /tmp/troot/usr/lib/lua/luci/view/tspu-test/test.htm
@@ -142,5 +142,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: luci-app-tspu-test-3.0.apk
-          path: luci-app-tspu-test-3.0.apk
+          name: luci-app-tspu-test-3.1.apk
+          path: luci-app-tspu-test-3.1.apk

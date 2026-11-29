@@ -49,18 +49,13 @@ rm -rf /usr/lib/lua/luci/view/tspu-test
 rm -f /www/luci-static/resources/view/tspu-test/test.js 2>/dev/null
 rm -rf /usr/share/luci/htdocs/luci-static/resources/view/tspu-test 2>/dev/null
 
-# Временные файлы теста
-rm -f /tmp/tspu_test.pid /tmp/tspu_test.status /tmp/tspu_test_run.log /tmp/tspu_test.was
-rm -f /tmp/class_test.log /tmp/class_test.log.short
-rm -f /tmp/class_report.awk /tmp/class_report.txt /tmp/class_report.d* /tmp/list_stage1.txt /tmp/class_runner.sh
-rm -f /tmp/tspu_domains.txt /tmp/class_normlist.* /tmp/class_minilist.* /tmp/tspu_curl_probe /tmp/tspu_curl_metrics.*
-rm -f /tmp/tspu_val.pid /tmp/tspu_val.status /tmp/tspu_val.log /tmp/tspu_val.report /tmp/tspu_val_run.log /tmp/tspu_validate.txt /tmp/tspu_validate_norm.txt
-rm -f /tmp/tspu_prod.pid /tmp/tspu_prod.status /tmp/tspu_prod.log /tmp/tspu_prod_run.log /tmp/tspu_prod.stop
-rm -f /tmp/tspu_can.pid /tmp/tspu_can.status /tmp/tspu_canary.log /tmp/tspu_can_run.log /tmp/tspu_can.stop
-rm -f /tmp/tspu_yt.log /tmp/tspu_ytn.log /tmp/tspu_ytn.start /tmp/tspu_yt.mode /tmp/tspu_yt.start /tmp/tspu_yt.sec /tmp/tspu_yt.exit
+# Временные файлы теста. Wildcard по НАШИМ namespace: поимённый список (до 3.1.2)
+# пропускал хвосты, найденные полем после uninstall: class_test.log.d*.ipv4/.rt
+# (мульти-доменные логи), tspu_ytcand.txt, tspu_apply.section, tspu_transport.pid/.start,
+# zapret2.backup.* (бэкапы «Применить»), файлы с мусорным символом в имени
+# (tspu_val.report?<плохой байт> - literal rm их не берёт).
+rm -f /tmp/tspu_* /tmp/class_* /tmp/list_stage1.txt /tmp/zapret2.backup.*
 rm -rf /tmp/ytbest
-rm -f /tmp/tspu_transport.txt /tmp/tspu_apply.log /tmp/tspu_profiles.log /tmp/tspu_utls.log
-rm -f /tmp/tspu_apply.script /tmp/tspu_apply.hostlist /tmp/tspu_apply.l3 /tmp/tspu_ggc_remap.conf
 rm -rf /usr/share/tspu-test/ytbest
 
 /etc/init.d/rpcd reload 2>/dev/null

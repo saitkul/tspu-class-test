@@ -943,7 +943,7 @@
 		var st = (t.match(/state=(\w+)/) || [])[1] || '';
 		if (alive) return 'Идёт проверка (Zapret2 на это время остановлен)...';
 		if (st === 'done') return 'Проверка завершена — результат ниже.';
-		if (st === 'error') return (t || '').replace(/\n+$/, '');
+		if (st === 'error') return (t || '').replace(/^\s*state=error msg=/, '').replace(/\n+$/, '');
 		return 'Ожидание запуска.';
 	}
 	var elValRaw = document.getElementById('val_rawlog');

@@ -1,7 +1,7 @@
 #!/bin/sh
 # ============================================================
 #  TSPU test - CLI-ядро приложения luci-app-tspu-test
-#  Запуск «класс-теста ТСПУ» (ядро tspu-class-test v3.1.3) через
+#  Запуск «класс-теста ТСПУ» (ядро tspu-class-test v3.1.4) через
 #  blockcheck2 из /opt/zapret2. Определяет, какие механики
 #  десинхронизации пропускает ТСПУ провайдера (34 стратегии,
 #  TLS 1.2 + 1.3, SCANLEVEL=force), печатает вердикт «КЛАСС ТСПУ».
@@ -159,7 +159,7 @@ rt_champ_ok() {
 	return 0
 }
 
-#  Фоновый раннер: ядро tspu-class-test v3.1.3.
+#  Фоновый раннер: ядро tspu-class-test v3.1.4.
 #  Несколько доменов = несколько последовательных прогонов blockcheck2,
 #  у каждого свой лог, ИТОГ и секция отчёта (blockcheck2 принимает
 #  только один домен за прогон).
@@ -173,7 +173,7 @@ do_run() {
 	A=$AWKF
 	L=/tmp/class_test.log
 	RFULL=/tmp/class_report.txt
-	SCRIPT_VER="TSPU test @APP_VERSION@ (ядро tspu-class-test v3.1.3): 34 стратегии, IPv6-проба, проверка адаптивности, SCANLEVEL=force"
+	SCRIPT_VER="TSPU test @APP_VERSION@ (ядро tspu-class-test v3.1.4): 34 стратегии, IPv6-проба, проверка адаптивности, SCANLEVEL=force"
 
 	echo $$ > "$PIDF"
 	# Лог прогона начинается с ЧИСТОГО листа: прежнее содержимое (хвост остановленного
@@ -974,6 +974,11 @@ _val_report() {
 	: > "$VAL_REPORT"
 	echo "=== РЕЗУЛЬТАТ ВАЛИДАЦИИ (домен: $1, повторов: $2) ===" | tee -a "$VAL_LOG" >> "$VAL_REPORT"
 	[ "${3:-0}" = "1" ] && echo "Режим: отпечаток браузера (uTLS Chrome) — проверка только по TLS 1.3." | tee -a "$VAL_LOG" >> "$VAL_REPORT"
+	# Предупреждение pre-flight (advisory 3.1.4) - печатается после заголовка отчёта
+	if [ -s /tmp/tspu_val.preflight.txt ]; then
+		cat /tmp/tspu_val.preflight.txt >> "$VAL_REPORT"
+		rm -f /tmp/tspu_val.preflight.txt
+	fi
 	NOK=0; NPART=0; NALL=0; NMISS=0
 	while IFS= read -r A; do
 		[ -z "$A" ] && continue
@@ -1155,14 +1160,14 @@ do_validate_start() {
 	[ "$REP" -gt 5 ] && REP=5
 	if val_alive; then echo "Валидация уже идёт."; exit 0; fi
 	# ревью 2.6.5: взаимоисключение в обе стороны (do_start проверяет val_alive, здесь - pid_alive)
-	if pid_alive; then echo "state=error msg=идёт основной тест - дождитесь его окончания"; exit 1; fi
-	[ -s /tmp/tspu_validate.txt ] || { echo "state=error msg=вставьте стратегию в поле"; exit 1; }
-	[ -f /opt/zapret2/blockcheck2.sh ] || { echo "state=error msg=Zapret2 not found"; exit 1; }
+	if pid_alive; then echo "state=error msg=идёт основной тест - дождитесь его окончания" | tee "$VAL_STATUS"; exit 1; fi
+	[ -s /tmp/tspu_validate.txt ] || { echo "state=error msg=вставьте стратегию в поле" | tee "$VAL_STATUS"; exit 1; }
+	[ -f /opt/zapret2/blockcheck2.sh ] || { echo "state=error msg=Zapret2 not found" | tee "$VAL_STATUS"; exit 1; }
 	# Запрещены только shell-критичные символы (обратная кавычка, $, ;, &, |, <, >) -
 	# они не встречаются в аргументах nfqws2. Всё остальное (#, скобки, кавычки, *)
 	# легитимно: luaexec:code=..., seqovl=#patmod, host=www.google.com и т.п.
 	if grep -qE '[`$;&|<>]' /tmp/tspu_validate.txt; then
-		echo "state=error msg=стратегия содержит недопустимые символы: обратная кавычка, доллар, точка с запятой, амперсанд, пайп, перенаправление"
+		echo "state=error msg=стратегия содержит недопустимые символы: обратная кавычка, доллар, точка с запятой, амперсанд, пайп, перенаправление" | tee "$VAL_STATUS"
 		exit 1
 	fi
 	# Стратегия вставляется ЦЕЛИКОМ (многострочно, как в поле script Zapret2):
@@ -1170,28 +1175,33 @@ do_validate_start() {
 	# браузерного textarea ломает сравнение строк - убираем.
 	tr -d '\r' < /tmp/tspu_validate.txt | grep -vE '^[[:space:]]*(#|$)' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tr '\n' ' ' | tr -s ' ' | sed 's/ $//' > /tmp/tspu_validate_norm.txt
 	echo >> /tmp/tspu_validate_norm.txt
-	grep -q . /tmp/tspu_validate_norm.txt || { echo "state=error msg=no strategy rows"; exit 1; }
+	grep -q . /tmp/tspu_validate_norm.txt || { echo "state=error msg=no strategy rows" | tee "$VAL_STATUS"; exit 1; }
 	# ревью 2.6.5: blockcheck2 (1.0.7) сам грузит zapret-lib.lua и zapret-antidpi.lua
 	# (send/tls_client_hello_clone - в antidpi). circular - в zapret-auto.lua, который
 	# blockcheck2 НЕ грузит: добавляем именно его и только если в стратегии есть circular.
 	if grep -q 'circular' /tmp/tspu_validate_norm.txt && [ -f /opt/zapret2/lua/zapret-auto.lua ]; then
 		sed -i '1s|^|--lua-init=@/opt/zapret2/lua/zapret-auto.lua |' /tmp/tspu_validate_norm.txt
 	fi
-	# Pre-flight (3.1.1): nfqws2 --intercept=0 мгновенно выявляет функции, которых нет
-	# в установленной nfqws2, не тратя минуты blockcheck (кейс 2.6.2: nfqws2 без
-	# circular ломал стратегии, попытки шли БЕЗ обхода). Неубедительный результат не
-	# блокирует - работает как раньше (разбор ошибок из лога).
+	# Pre-flight (3.1.1, advisory с 3.1.4): nfqws2 --intercept=0 мгновенно выявляет
+	# функции, которых нет в установленной nfqws2. ЖЁСТКИЙ ОТКАЗ СНЯТ: Routerich шипует
+	# СВОЙ zapret2 (форк v1.0.7, lua_compat_ver 6 - полевой кейс 3.1.3), отличный от
+	# upstream bol-van - семантика --intercept=0 на форках не гарантирована, блокировать
+	# проверку нельзя. Предупреждение печатается в отчёте, источник истины - blockcheck
+	# (парсер «does not exist»), как и раньше.
 	PF=$(nfq_preflight $(cat /tmp/tspu_validate_norm.txt))
 	if [ $? = "0" ]; then
-		echo "state=error msg=nfqws2 не знает функции:$PF — обновите Zapret2 (проверка nfqws2 --intercept=0)"
-		exit 1
+		{ echo "ПРЕДУПРЕЖДЕНИЕ pre-flight (--intercept=0): nfqws2 не знает функции:$PF."
+		  echo "Проверка всё равно запускается - итог по blockcheck. Если попытки пойдут без обхода, это тому причина."
+		} > /tmp/tspu_val.preflight.txt
+	else
+		rm -f /tmp/tspu_val.preflight.txt
 	fi
 	# Новый запуск = старый отчёт сразу стирается
 	: > "$VAL_LOG"; : > "$VAL_REPORT"
 	echo "state=starting" > "$VAL_STATUS"
 	/bin/sh -c "/usr/bin/tspu-test _validate \"$DOM\" \"$REP\" \"$UTLS\" > $VAL_RUNLOG 2>&1 &"
 	sleep 1
-	if val_alive; then echo "Валидация запущена - результат появится через минуту-две."; else echo "state=error msg=failed to start"; head -n 3 "$VAL_RUNLOG" 2>/dev/null; exit 1; fi
+	if val_alive; then echo "Валидация запущена - результат появится через минуту-две."; else echo "state=error msg=failed to start" | tee "$VAL_STATUS"; head -n 3 "$VAL_RUNLOG" 2>/dev/null; exit 1; fi
 }
 
 # ============================================================
@@ -2120,34 +2130,17 @@ CAND
 					SRCNOTE="$SRCNOTE + wssize-пробы (оконный фильтр)"
 					NC=$(wc -l < /tmp/tspu_ytcand.txt)
 				fi
-				# Pre-flight (3.1.1): nfqws2 --intercept=0 — механики, отсутствующие в
-				# установленной nfqws2, выбрасываются из корпуса ДО многочасового прогона
-				# (раньше «circular отсутствует» вскрывалось только по 0-результатам).
-				# Неубедительный результат pre-flight не исключает ничего.
+				# Pre-flight (3.1.1, advisory с 3.1.4): только ПРЕДУПРЕЖДЕНИЕ в выводе -
+				# строки не выбрасываются и набор не меняется (Routerich шипует форк
+				# zapret2 v1.0.7 - семантика --intercept=0 на форках не гарантирована).
 				if [ -s /tmp/tspu_ytcand.txt ]; then
-					: > /tmp/tspu_ytcand.ok.txt
 					PFDEAD=""
 					while IFS= read -r _cl; do
 						[ -n "$_cl" ] || continue
 						PF=$(nfq_preflight $_cl)
-						if [ $? = "0" ]; then
-							PFDEAD="$PFDEAD $PF"
-						else
-							printf '%s
-' "$_cl" >> /tmp/tspu_ytcand.ok.txt
-						fi
+						[ $? = "0" ] && PFDEAD="$PFDEAD $PF"
 					done < /tmp/tspu_ytcand.txt
-					if [ -s /tmp/tspu_ytcand.ok.txt ] && [ "$(wc -l < /tmp/tspu_ytcand.ok.txt)" -lt "$(wc -l < /tmp/tspu_ytcand.txt)" ]; then
-						mv /tmp/tspu_ytcand.ok.txt /tmp/tspu_ytcand.txt
-						NC=$(wc -l < /tmp/tspu_ytcand.txt)
-						SRCNOTE="$SRCNOTE; pre-flight (--intercept=0) исключил строки с отсутствующими функциями:$PFDEAD"
-					elif [ ! -s /tmp/tspu_ytcand.ok.txt ]; then
-						# ВСЕ кандидаты содержат функции, которых нет в nfqws2 - набор не трогаем,
-						# но честно предупреждаем (Подбор запустится и даст нули - решение за вами)
-						echo "ПРЕФЛАЙТ (--intercept=0): ни одна механика корпуса не поддерживается вашей nfqws2:$PFDEAD"
-						echo "Обновите Zapret2 и повторите Тест/Подбор."
-					fi
-					rm -f /tmp/tspu_ytcand.ok.txt
+					[ -n "$PFDEAD" ] && SRCNOTE="$SRCNOTE; ПРЕДУПРЕЖДЕНИЕ pre-flight (--intercept=0): nfqws2 не знает функции:$PFDEAD - строки оставлены, итог покажут прогоны"
 				fi
 				[ -f "$YB/candidates.txt" ] && cp "$YB/candidates.txt" "$YB/candidates.prev.txt" 2>/dev/null
 					{ echo "# кандидаты для ytbest, $SRCNOTE, $(date '+%d.%m.%Y %H:%M')"; cat /tmp/tspu_ytcand.txt; } > "$YB/candidates.txt"
@@ -2355,7 +2348,7 @@ CAND
 		fi
 		;;
 	*)
-		echo "TSPU test - определение класса ТСПУ провайдера (ядро tspu-class-test v3.1.3)"
+		echo "TSPU test - определение класса ТСПУ провайдера (ядро tspu-class-test v3.1.4)"
 		echo "Использование: tspu-test start ... | stop | status | log | clearlog | prod start|stop|status|log | validate start|stop|status|log | canary start|stop|status|log | ech ДОМЕН | profiles"
 		exit 1
 		;;

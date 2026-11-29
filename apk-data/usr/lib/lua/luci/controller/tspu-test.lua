@@ -1,7 +1,7 @@
 -- ============================================================
 --  luci-app-tspu-test: контроллер страницы и RPC-эндпоинтов.
 --  Страница - серверный шаблон (test.htm), эндпоинты - текстовые.
---  Ядро: /usr/bin/tspu-test (tspu-class-test v3.0).
+--  Ядро: /usr/bin/tspu-test (tspu-class-test v3.1.1).
 -- ============================================================
 
 module("luci.controller.tspu-test", package.seeall)

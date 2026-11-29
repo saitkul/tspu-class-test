@@ -1,7 +1,7 @@
 #!/bin/sh
 # ============================================================
 #  TSPU test - CLI-ядро приложения luci-app-tspu-test
-#  Запуск «класс-теста ТСПУ» (ядро tspu-class-test v3.1) через
+#  Запуск «класс-теста ТСПУ» (ядро tspu-class-test v3.1.1) через
 #  blockcheck2 из /opt/zapret2. Определяет, какие механики
 #  десинхронизации пропускает ТСПУ провайдера (34 стратегии,
 #  TLS 1.2 + 1.3, SCANLEVEL=force), печатает вердикт «КЛАСС ТСПУ».
@@ -157,7 +157,7 @@ rt_champ_ok() {
 	return 0
 }
 
-#  Фоновый раннер: ядро tspu-class-test v3.1.
+#  Фоновый раннер: ядро tspu-class-test v3.1.1.
 #  Несколько доменов = несколько последовательных прогонов blockcheck2,
 #  у каждого свой лог, ИТОГ и секция отчёта (blockcheck2 принимает
 #  только один домен за прогон).
@@ -171,7 +171,7 @@ do_run() {
 	A=$AWKF
 	L=/tmp/class_test.log
 	RFULL=/tmp/class_report.txt
-	SCRIPT_VER="TSPU test @APP_VERSION@ (ядро tspu-class-test v3.1): 34 стратегии, IPv6-проба, проверка адаптивности, SCANLEVEL=force"
+	SCRIPT_VER="TSPU test @APP_VERSION@ (ядро tspu-class-test v3.1.1): 34 стратегии, IPv6-проба, проверка адаптивности, SCANLEVEL=force"
 
 	echo $$ > "$PIDF"
 	# Лог прогона начинается с ЧИСТОГО листа: прежнее содержимое (хвост остановленного
@@ -1086,6 +1086,44 @@ _validate() {
 	rm -f "$VAL_PIDF"
 }
 
+# ============================================================
+# Pre-flight проверка lua-desync функций: nfqws2 --intercept=0
+# (совет bol-van 29.11.2026: в этом режиме nfqws2 инициализирует lua-движок,
+# реально проверяет наличие всех функций и выходит; NFQUEUE не инициализируется,
+# трафик не трогается — безопасно даже при работающей службе Zapret2).
+# $@ - аргументы стратегии. Печатает имена отсутствующих функций и возвращает:
+# 0 - проверка проведена, есть отсутствующие функции; 1 - все функции на месте;
+# 2 - проверка невозможна/неубедительна (нет --intercept, нет lua-библиотек,
+#     таймаут из-за стартовых таймеров, иная ошибка конфига) - не судим.
+nfq_preflight() {
+	NFQ=""
+	for _f in /opt/zapret2/nfq2/nfqws2 /opt/zapret2/nfqws2; do
+		[ -x "$_f" ] && NFQ="$_f" && break
+	done
+	[ -n "$NFQ" ] || NFQ=$(command -v nfqws2 2>/dev/null)
+	{ [ -n "$NFQ" ] && [ -x "$NFQ" ]; } || return 2
+	# стандартные lua-библиотеки zapret2 (как у blockcheck2: lib+antidpi всегда,
+	# auto - если в стратегии есть circular; 2.6.5-ревью: путь /opt/zapret2/lua/)
+	_LUAI=""
+	for _f in zapret-lib.lua zapret-antidpi.lua; do
+		[ -f "/opt/zapret2/lua/$_f" ] && _LUAI="$_LUAI --lua-init=@/opt/zapret2/lua/$_f"
+	done
+	case "$*" in
+		*circular*) [ -f /opt/zapret2/lua/zapret-auto.lua ] && _LUAI="$_LUAI --lua-init=@/opt/zapret2/lua/zapret-auto.lua" ;;
+	esac
+	[ -n "$_LUAI" ] || return 2
+	_OUT=$(timeout 5 "$NFQ" $_LUAI --intercept=0 "$@" 2>&1)
+	_RC=$?
+	[ "$_RC" = "124" ] && return 2
+	if printf '%s
+' "$_OUT" | grep -qE "desync function '[^']+' does not exist"; then
+		printf '%s
+' "$_OUT" | grep -oE "desync function '[^']+' does not exist" | sed "s/desync function '//; s/' does not exist//" | sort -u
+		return 0
+	fi
+	return 2
+}
+
 do_validate_start() {
 	DOM=${1:-www.youtube.com}
 	REP=${2:-2}
@@ -1118,6 +1156,15 @@ do_validate_start() {
 	# blockcheck2 НЕ грузит: добавляем именно его и только если в стратегии есть circular.
 	if grep -q 'circular' /tmp/tspu_validate_norm.txt && [ -f /opt/zapret2/lua/zapret-auto.lua ]; then
 		sed -i '1s|^|--lua-init=@/opt/zapret2/lua/zapret-auto.lua |' /tmp/tspu_validate_norm.txt
+	fi
+	# Pre-flight (3.1.1): nfqws2 --intercept=0 мгновенно выявляет функции, которых нет
+	# в установленной nfqws2, не тратя минуты blockcheck (кейс 2.6.2: nfqws2 без
+	# circular ломал стратегии, попытки шли БЕЗ обхода). Неубедительный результат не
+	# блокирует - работает как раньше (разбор ошибок из лога).
+	PF=$(nfq_preflight $(cat /tmp/tspu_validate_norm.txt))
+	if [ $? = "0" ]; then
+		echo "state=error msg=nfqws2 не знает функции:$PF — обновите Zapret2 (проверка nfqws2 --intercept=0)"
+		exit 1
 	fi
 	# Новый запуск = старый отчёт сразу стирается
 	: > "$VAL_LOG"; : > "$VAL_REPORT"
@@ -1220,8 +1267,7 @@ canary_status() {
 		echo "Проверок: успешных ${OKS:-0}, сбоев ${FAILS:-0}."
 		LAST=$(grep -E "— (ОК|СБОЙ|пропуск)" "$CAN_LOG" 2>/dev/null | tail -n 1)
 		[ -n "$LAST" ] && echo "Последняя запись: $LAST"
-		echo "--- последние 15 записей ---"
-		tail -n 15 "$CAN_LOG" 2>/dev/null
+		# хвост «последние 15 записей» убран (фидбек 3.1: дублировал «Историю канарейки»)
 	else
 		echo "Проверок ещё не было."
 	fi
@@ -2054,6 +2100,35 @@ CAND
 					SRCNOTE="$SRCNOTE + wssize-пробы (оконный фильтр)"
 					NC=$(wc -l < /tmp/tspu_ytcand.txt)
 				fi
+				# Pre-flight (3.1.1): nfqws2 --intercept=0 — механики, отсутствующие в
+				# установленной nfqws2, выбрасываются из корпуса ДО многочасового прогона
+				# (раньше «circular отсутствует» вскрывалось только по 0-результатам).
+				# Неубедительный результат pre-flight не исключает ничего.
+				if [ -s /tmp/tspu_ytcand.txt ]; then
+					: > /tmp/tspu_ytcand.ok.txt
+					PFDEAD=""
+					while IFS= read -r _cl; do
+						[ -n "$_cl" ] || continue
+						PF=$(nfq_preflight $_cl)
+						if [ $? = "0" ]; then
+							PFDEAD="$PFDEAD $PF"
+						else
+							printf '%s
+' "$_cl" >> /tmp/tspu_ytcand.ok.txt
+						fi
+					done < /tmp/tspu_ytcand.txt
+					if [ -s /tmp/tspu_ytcand.ok.txt ] && [ "$(wc -l < /tmp/tspu_ytcand.ok.txt)" -lt "$(wc -l < /tmp/tspu_ytcand.txt)" ]; then
+						mv /tmp/tspu_ytcand.ok.txt /tmp/tspu_ytcand.txt
+						NC=$(wc -l < /tmp/tspu_ytcand.txt)
+						SRCNOTE="$SRCNOTE; pre-flight (--intercept=0) исключил строки с отсутствующими функциями:$PFDEAD"
+					elif [ ! -s /tmp/tspu_ytcand.ok.txt ]; then
+						# ВСЕ кандидаты содержат функции, которых нет в nfqws2 - набор не трогаем,
+						# но честно предупреждаем (Подбор запустится и даст нули - решение за вами)
+						echo "ПРЕФЛАЙТ (--intercept=0): ни одна механика корпуса не поддерживается вашей nfqws2:$PFDEAD"
+						echo "Обновите Zapret2 и повторите Тест/Подбор."
+					fi
+					rm -f /tmp/tspu_ytcand.ok.txt
+				fi
 				[ -f "$YB/candidates.txt" ] && cp "$YB/candidates.txt" "$YB/candidates.prev.txt" 2>/dev/null
 					{ echo "# кандидаты для ytbest, $SRCNOTE, $(date '+%d.%m.%Y %H:%M')"; cat /tmp/tspu_ytcand.txt; } > "$YB/candidates.txt"
 					echo "Кандидатов $NC — сохранено в candidates.txt. Источник: $SRCNOTE."
@@ -2260,7 +2335,7 @@ CAND
 		fi
 		;;
 	*)
-		echo "TSPU test - определение класса ТСПУ провайдера (ядро tspu-class-test v3.1)"
+		echo "TSPU test - определение класса ТСПУ провайдера (ядро tspu-class-test v3.1.1)"
 		echo "Использование: tspu-test start ... | stop | status | log | clearlog | prod start|stop|status|log | validate start|stop|status|log | canary start|stop|status|log | ech ДОМЕН | profiles"
 		exit 1
 		;;

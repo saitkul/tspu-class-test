@@ -1,6 +1,6 @@
 # TSPU test 3.0 → 3.1 — полный changelog публичного релиза
 
-Дата выпуска: 11.12.2026  
+Дата выпуска: 20.12.2026  
 Пакет: `luci-app-tspu-test` **3.1** (CLI `tspu-test`, ядро `tspu-class-test v3.0`)  
 Платформа: OpenWrt 23.05/24.x (opkg), 25.x (apk), RouteRich 24.10.8 aarch64, Zapret2 в `/opt/zapret2`
 
@@ -8,6 +8,7 @@
 > 3.1, 3.1.1–3.1.4, 3.2, 3.2.1 и 3.2.2. В коде и пакетах эти промежуточные
 > номера больше не используются: всё, что было исправлено и проверено в них,
 > входит в 3.1. Ниже перечислены изменения от официального 3.0 до этого релиза.
+> Правки 17–20.12.2026 — в §18.
 
 ## 1. Главное в 3.1
 
@@ -383,6 +384,9 @@
 - `Architecture: aarch64_cortex-a53` для ipk и apk: в пакете ELF-бинарники
   `utlscurl`/`ytsniff`, `Architecture: all` позволял поставить их на любую
   архитектуру, где они не запустятся.
+- **8 пакетов (20.12)**: 4 архитектуры × ipk/apk — aarch64 (полный) + 3 CLI-only
+  (mipsel_24kc, arm_cortex-a7_neon-vfpv4, arm_cortex-a15_neon-vfpv4); см. §18.7.
+  `apk-tools` 3.0.12 в WSL (`/usr/local/bin/apk`).
 - `build/verify_package.py`: 13 файлов пакета сверяются с `src`, проверяются
   версия, маркеры, `device.htm`, `ttcore recover`, zip-архивы и отсутствие
   мусора (`build/`, `dist/`, `.git/`, `__pycache__/`).
@@ -465,8 +469,10 @@
   через GET Range не измеряется, нужен GGC-монитор или само приложение.
 - GGC-live-монитор не видит QUIC/UDP 443 и не сопоставит fake-IP с узлом без
   данных `ytsniff`.
-- Пакет содержит ELF-бинарники `utlscurl`/`ytsniff` для **aarch64**; на других
-  архитектурах их нужно пересобрать (для `ytsniff` нужен Go).
+- Пакет aarch64 содержит ELF-бинарники `utlscurl`/`ytsniff` — только aarch64.
+  Для остальных архитектур — CLI-only пакеты (см. §18.7): без ELF, работают
+  Тест, Транспорт, Генератор, Канарейка, Прод-проба, Валидатор без uTLS
+  (fallback); Подбор и uTLS-пробы — только aarch64.
 - `.apk` собирается только `apk mkpkg` (apk-tools 3.x) в Linux/WSL.
 - `ipdrop` означает закрытый конкретный IP, а не «все стратегии бессильны»;
   для закрытого адреса нужен другой узел, ремап или туннель.
@@ -478,25 +484,3 @@
 ```sh
 curl -L -o /tmp/tspu3.ipk https://github.com/saitkul/tspu-class-test/releases/latest/download/luci-app-tspu-test_3.1_aarch64_cortex-a53.ipk
 opkg install --force-reinstall /tmp/tspu3.ipk
-```
-
-**OpenWrt 25.x (apk):**
-
-```sh
-curl -L -o /tmp/tspu3.apk https://github.com/saitkul/tspu-class-test/releases/latest/download/luci-app-tspu-test-3.1.apk
-apk add --allow-untrusted --force-non-repository /tmp/tspu3.apk
-```
-
-Конфиг Zapret2 и профиль отпечатка сохраняются. После установки выйдите из
-LuCI и войдите заново (или Ctrl+F5). Панель: **Службы → TSPU test**.
-
-## 17. Проверки перед выпуском
-
-- `dash -n`, `bash -n`, `busybox sh -n`, `shellcheck -S warning` — чисто.
-- `luac5.1 -p` для контроллера, `awk -f` для GGC-скриптов, `node --check`
-  для JS в `test.htm` и `device.htm` — чисто.
-- `build.py` — без предупреждений; ipk/apk собраны; `verify_package.py` —
-  16 файлов, 0 расхождений с `src`; обязательные маркеры на месте.
-- `make_zips.py` — полный и review-zip без `build/`, `dist/`, `.git/`,
-  `__pycache__/`; diff и логи включены.
-- SHA256 пакетов и архивов — в `SHA256SUMS.txt`.

@@ -1,0 +1,629 @@
+<%#
+ luci-app-tspu-test: страница «Проверить это устройство» (3.2).
+ Открывается НА ТЕЛЕФОНЕ/ТВ в той же Wi-Fi сети. Все измерения идут
+ в браузере устройства: DNS/TLS/HTTP по доменам YouTube и реальное
+ воспроизведение videoplayback его медиастеком. Роутер только
+ принимает итоговый текстовый отчёт (devsave), ничего не выполняет.
+%>
+<%+header%>
+
+<style type="text/css">
+	.tspu-h1 { margin: .2em 0 .3em; font-size: 24px; font-weight: normal; }
+	.dev-wrap { max-width: 860px; }
+	.dev-card {
+		background: rgba(255,255,255,0.045); border-left: 3px solid #f0c53d;
+		border-radius: 4px; padding: .7em .9em; margin: 8px 0;
+	}
+	.dev-card h3 { margin: 0 0 .4em; font-size: 15px; color: #f0c53d; }
+	.dev-btn {
+		display: inline-block; padding: 10px 18px; border-radius: 6px;
+		border: 1px solid #3a7d3f; background: #2e7d32; color: #fff;
+		font-size: 15px; cursor: pointer; margin: 4px 6px 4px 0;
+	}
+	.dev-btn:disabled { opacity: .55; }
+	.dev-btn.secondary { background: #37474f; border-color: #546e7a; }
+	.dev-btn.danger { background: #8e2f2f; border-color: #b74a4a; }
+	.dev-input {
+		width: 100%; box-sizing: border-box; font-family: monospace; font-size: 14px;
+		padding: 8px; border-radius: 4px; border: 1px solid #555;
+		background: #14171a; color: #e6e6e6;
+	}
+	.dev-out {
+		width: 100%; box-sizing: border-box; font-family: monospace; font-size: 12px;
+		white-space: pre; overflow: auto; height: 260px; padding: 8px;
+		border-radius: 4px; border: 1px solid #444; background: #0d0f11; color: #cfd8dc;
+	}
+	.dev-row { margin: 6px 0; }
+	.dev-dim { color: #9aa4ad; font-size: 13px; }
+	.dev-big { font-size: 20px; font-weight: bold; color: #e6e6e6; }
+	.dev-ok { color: #66bb6a; }
+	.dev-warn { color: #ffb74d; }
+	.dev-bad { color: #ef5350; }
+	video#dev_video { width: 100%; max-height: 240px; background: #000; border-radius: 4px; display: none; margin-top: 8px; }
+	table.dev-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+	table.dev-tbl td { padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+	table.dev-tbl td:last-child { text-align: right; font-family: monospace; }
+</style>
+
+<div class="cbi-map dev-wrap" id="dev_map">
+	<h2 class="tspu-h1" style="color:#fff">Проверить это устройство</h2>
+	<div style="color:#e6e6e6; margin:0 0 8px; font-size:14px">TSPU test v@APP_VERSION@ — измерения в браузере этого телефона/ТВ</div>
+	<div class="dev-row">
+		<a class="dev-btn secondary" href="<%=luci.dispatcher.build_url("admin/services/tspu-test")%>">← Вернуться в «ТСПУ тест»</a>
+	</div>
+
+	<div class="dev-card">
+		<div>Эта страница проверяет <b>именно это устройство</b>: его DNS, TLS-стек, медиаплеер и путь до узлов YouTube. Откройте её на телефоне/планшете/ТВ в той же Wi-Fi сети, что и роутер.</div>
+		<div class="dev-dim" style="margin-top:.4em">Важно: браузер на телефоне и приложение YouTube — разные стеки. Если видео тормозит в приложении, но играет здесь — проблема в приложении/QUIC/узле, а не в самом канале. Для полной картины после этой страницы запустите GGC-live-монитор на вкладке «Устройства» и откройте видео в приложении.</div>
+	</div>
+
+	<div class="dev-card">
+		<h3>1. DNS / TLS / HTTP до доменов YouTube</h3>
+		<div class="dev-dim">Браузер делает реальные запросы к youtube.com, ytimg.com, googlevideo.com и ipv6.google.com. Время включает DNS-резолв, TCP, TLS и ответ. CORS не требуется (no-cors), содержимое не читается.</div>
+		<div class="dev-row">
+			<button class="dev-btn" id="dev_btn_net" onclick="devNetTest()">Проверить сеть</button>
+			<span id="dev_net_state" class="dev-dim">не запускалось</span>
+		</div>
+		<table class="dev-tbl" id="dev_net_tbl">
+			<tr><td>www.youtube.com</td><td id="dev_net_yt">—</td></tr>
+			<tr><td>i.ytimg.com</td><td id="dev_net_img">—</td></tr>
+			<tr><td>redirector.googlevideo.com</td><td id="dev_net_ggc">—</td></tr>
+			<tr><td>ipv6.google.com (IPv6)</td><td id="dev_net_v6">—</td></tr>
+		</table>
+	</div>
+
+	<div class="dev-card">
+		<h3>2. Видео этим устройством (реальный videoplayback)</h3>
+		<div class="dev-dim">Вставьте свежую ссылку videoplayback из F12 → Network (на ПК: откройте YouTube, включите видео, скопируйте ссылку запроса videoplayback). Плеер устройства запросит поток сам: страница измерит время до первого кадра, буфер, рывки и зависания. Ссылки короткоживущие — вставляйте свежую. Если в ссылке есть <b>sabr=1</b>, это SABR-сессия YouTube: плеер качает её <b>POST-запросами (UMP)</b>, а не через <code>&lt;video src&gt;</code>, поэтому код 4 здесь ожидаем. Range-проба ниже покажет, отвечает ли узел; для реальной полосы смотрите GGC-монитор и видео в приложении. Если <b>все</b> ссылки в Network имеют <b>sabr=1</b> — «правильной» не-SABR ссылки может не быть вовсе: это не ошибка, а штатный транспорт, и тест <code>&lt;video&gt;</code> для них не показателен.</div>
+		<div class="dev-row">
+			<input class="dev-input" id="dev_url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://rr5---sn-....googlevideo.com/videoplayback?..." />
+		</div>
+		<div class="dev-row">
+			<label class="dev-dim">Длительность: </label>
+			<select id="dev_sec" style="padding:6px; border-radius:4px; background:#14171a; color:#e6e6e6; border:1px solid #555">
+				<option value="10">10 с</option>
+				<option value="20" selected="selected">20 с</option>
+				<option value="30">30 с</option>
+			</select>
+			<button class="dev-btn" id="dev_btn_video" onclick="devVideoTest()">Играть и мерить</button>
+			<button class="dev-btn secondary" id="dev_btn_vstop" onclick="devVideoStop()" disabled="disabled">Стоп</button>
+			<span id="dev_video_state" class="dev-dim">не запускалось</span>
+		</div>
+		<video id="dev_video" muted="muted" playsinline="playsinline" preload="auto"></video>
+		<table class="dev-tbl" id="dev_video_tbl" style="margin-top:8px">
+			<tr><td>Первый кадр (TTFB)</td><td id="dev_v_ttfb">—</td></tr>
+			<tr><td>Готовность к игре</td><td id="dev_v_canplay">—</td></tr>
+			<tr><td>Проиграно</td><td id="dev_v_played">—</td></tr>
+			<tr><td>Буфер впереди (макс.)</td><td id="dev_v_buffer">—</td></tr>
+			<tr><td>Рывки/ожидания</td><td id="dev_v_stalls">—</td></tr>
+			<tr><td>Зависание &gt; 1.5 с</td><td id="dev_v_hang">—</td></tr>
+			<tr><td>Range-проба с роутера (256 КБ)</td><td id="dev_v_range">—</td></tr>
+			<tr><td>Вердикт</td><td id="dev_v_verdict">—</td></tr>
+		</table>
+	</div>
+
+	<div class="dev-card">
+		<h3>3. Итоговый отчёт</h3>
+		<div class="dev-dim">Соберите отчёт после проверок и сохраните его на роутере (кнопка ниже) — тогда он попадёт в поддержку вместе с логами роутера. Ничего не выполняется: это обычный текст.</div>
+		<div class="dev-row">
+			<button class="dev-btn" id="dev_btn_report" onclick="devBuildReport()">Собрать отчёт</button>
+			<button class="dev-btn secondary" onclick="devCopyReport()">Скопировать</button>
+			<button class="dev-btn secondary" id="dev_btn_save" onclick="devSaveReport()">Сохранить на роутере</button>
+			<span id="dev_report_state" class="dev-dim">—</span>
+		</div>
+		<textarea class="dev-out" id="dev_report" readonly="readonly" wrap="off" placeholder="Здесь появится отчёт..."></textarea>
+	</div>
+
+	<div class="dev-card">
+		<h3>Что означают результаты</h3>
+		<div class="dev-dim" style="line-height:1.5">
+			<b>DNS/TLS:</b> до 1 с — норма; 1–3 с — медленно (DNS или ТСПУ); ошибка/&gt;5 с — домен не проходит с этого устройства.<br />
+			<b>IPv6:</b> «IPv6 нет/недоступен» при рабочем Wi-Fi — это нормально, если роутер работает по IPv4; сырой TypeError здесь ничего не диагностирует.<br />
+			<b>Видео:</b> первый кадр до 2 с и устойчивый рост currentTime — хорошо; рост буфера остановился и пошли waiting — поток душится (адаптивный/объёмный фильтр). Тогда применяйте варианты 8–11 и смотрите GGC-live-монитор: на каком IP/узле встают потоки.<br />
+			<b>SABR/UMP (sabr=1):</b> это штатный транспорт современного YouTube: плеер запрашивает <code>videoplayback</code> методом POST, ответы UMP бывают и 1 КБ, и десятки МБ. Размеры 1 КБ…10 МБ в Network — это куски одной SABR-сессии (служебные/медиа), а не разные ссылки на выбор. Поэтому «31 Б на GET Range» не означает «служебный ответ» и не доказывает обрыв: GET — не тот запрос, который делает плеер. Смотрите GGC-монитор и играйте видео в приложении.<br />
+			<b>Код 4 (MEDIA_ERR_SRC_NOT_SUPPORTED):</b> это не «поток оборван», а ссылка/формат: SABR/UMP (её <code>&lt;video src&gt;</code> не играет), истёкшая или IP-привязанная ссылка. Если в приложении видео играет — сеть и стратегия тут ни при чём. Для проверки именно <code>&lt;video&gt;</code> возьмите прямую не-SABR ссылку videoplayback с mime=video/mp4.
+		</div>
+	</div>
+
+	<div class="dev-card">
+		<h3>Команды для SSH (ручная проверка с роутера)</h3>
+		<div class="dev-dim">Скопируйте ссылку videoplayback целиком (F12 → Network → правый клик → Copy link address) и подставьте её в кавычки — без обрезки подписи.</div>
+		<pre style="white-space:pre-wrap; font-family:monospace; font-size:12px; line-height:1.45; background:#0d0f11; color:#cfd8dc; padding:8px; border-radius:4px; margin:.5em 0 0; overflow:auto"># DNS и TLS/HTTP до доменов (TTFB)
+tspu-test diag dns
+tspu-test diag tls
+
+# Прямая видео-ссылка: Range 256 КБ, TTFB, Content-Range, goodput
+tspu-test video 'https://rr5---sn-XXXX.googlevideo.com/videoplayback?...' 20
+
+# То же вручную (если нужен сырой curl)
+curl -k -sS -L -o /dev/null -r 0-262143 \
+  -w 'http=%{http_code} ttfb=%{time_starttransfer} bytes=%{size_download}\n' \
+  'ВСТАВЬТЕ_ССЫЛКУ'
+
+# GGC-монитор: 30–60 с, в это время откройте видео в приложении
+tspu-test monitor start 30
+tspu-test monitor stop
+
+# Последний вердикт транспорта: ipdrop → нужен WARP/туннель
+tspu-test transport status</pre>
+		<div class="dev-dim" style="margin-top:.4em">Ссылки с <b>sabr=1</b> — SABR/UMP: <code>&lt;video src&gt;</code> их не играет (плеер YouTube качает POST-запросами), а <code>tspu-test video</code> на GET Range может показать короткий ответ. Это не зависание сети и не приговор узлу — смотрите GGC-монитор.</div>
+	</div>
+</div>
+
+<script type="text/javascript">
+var DEV_TOKEN = '<%=token%>';
+var DEV_SAVE = '<%=luci.dispatcher.build_url("admin/services/tspu-test/devsave")%>';
+var U_VIDEO = '<%=luci.dispatcher.build_url("admin/services/tspu-test/video")%>';
+var devNet = { yt: null, img: null, ggc: null, v6: null };
+var devVid = null;
+var devLastRange = null;
+var devReportText = '';
+
+function devNow() {
+	return (window.performance && performance.now) ? performance.now() : Date.now();
+}
+function devFmt(ms) {
+	if (ms === null || ms === undefined || isNaN(ms)) return '—';
+	if (ms < 0) ms = 0;
+	return (ms / 1000).toFixed(2) + ' с';
+}
+function devSet(id, txt, cls) {
+	var el = document.getElementById(id);
+	if (!el) return;
+	el.textContent = txt;
+	el.className = cls || '';
+}
+
+/* SABR/UMP — штатный транспорт YouTube: плеер качает videoplayback
+   POST-запросами (UMP), а не через <video src>. GET Range может вернуть
+   31 Б — это НЕ значит «служебный ответ» и не доказывает обрыв. Для SABR
+   и для кода 4 без SABR делаем Range-пробу curl'ом С РОУТЕРА. */
+function devUrlInfo(url) {
+	var info = { sabr: false, rqh: false, ump: false, media: false, host: '' };
+	if (/[?&]sabr=1(?:&|$)/.test(url)) info.sabr = true;
+	if (/[?&]rqh=1(?:&|$)/.test(url)) info.rqh = true;
+	if (/[?&](?:type=application(?:%2F|\/)vnd\.yt-ump|ump=1)(?:&|$)/i.test(url)) info.ump = true;
+	if (/[?&]mime=video(?:%2F|\/)mp4(?:&|$)/i.test(url)) info.media = true;
+	if (/[?&](?:range|rn|rbum)=/i.test(url)) info.media = true;
+	try {
+		var u = new URL(url);
+		info.host = u.hostname;
+		if (/videoplayback/i.test(u.pathname + u.search)) info.media = true;
+	} catch (e) {}
+	return info;
+}
+
+/* Фоновая видео-проба на роутере: POST start, затем GET status,
+   пока первая строка не перестанет быть state=running. */
+function devRangeProbe(url, sec, cb) {
+	var x = new XMLHttpRequest();
+	x.open('POST', U_VIDEO, true);
+	x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+	x.onreadystatechange = function () {
+		if (x.readyState !== 4) return;
+		if (x.status !== 200) { cb('HTTP ' + x.status, true); return; }
+		var t = x.responseText || '';
+		if (t.indexOf('state=error') === 0) { cb(t, true); return; }
+		devRangePoll(0, cb);
+	};
+	try {
+		x.send('url=' + encodeURIComponent(url) + '&sec=' + encodeURIComponent(sec) +
+			'&mode=start&token=' + encodeURIComponent(DEV_TOKEN));
+	} catch (e) {
+		cb(String(e), true);
+	}
+}
+
+function devRangePoll(n, cb) {
+	if (n > 120) { cb('state=error msg=таймаут ожидания видео-пробы', true); return; }
+	var x = new XMLHttpRequest();
+	x.open('POST', U_VIDEO + '?mode=status', true);
+	x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+	x.onreadystatechange = function () {
+		if (x.readyState !== 4) return;
+		if (x.status !== 200) { cb('HTTP ' + x.status, true); return; }
+		var t = x.responseText || '';
+		var first = t.split('\n')[0] || '';
+		if (first.indexOf('state=running') === 0) {
+			setTimeout(function () { devRangePoll(n + 1, cb); }, 1000);
+			return;
+		}
+		cb(t, false);
+	};
+	x.send('token=' + encodeURIComponent(DEV_TOKEN));
+}
+
+function devRangeShow(t, err) {
+	var s = t || '';
+	if (err) {
+		devSet('dev_v_range', 'ошибка: ' + s.replace(/^state=error\s*/, ''), 'dev-bad');
+		devLastRange = { state: 'error', verdict: s, http: '?', got: '?', speed: '?', text: s };
+		return;
+	}
+	var st = (s.match(/^state=(\w+)/m) || [])[1] || '?';
+	var verdict = (s.match(/^verdict=(.+)$/m) || [])[1] || '';
+	var http = (s.match(/(?:^|\s)http=(\d+)/) || [])[1] || '?';
+	var got = (s.match(/got_bytes=(\d+)/) || [])[1] || '?';
+	var spd = (s.match(/speed_kbps=(\d+)/) || [])[1] || '?';
+	var ump = (s.match(/(?:^|\s)ump=(\d+)/) || [])[1] === '1';
+	var cls = st === 'ok' ? 'dev-ok' : (st === 'short' || st === 'empty' || st === 'inconclusive' ? 'dev-warn' : 'dev-bad');
+	devSet('dev_v_range', 'HTTP ' + http + ', ' + got + ' Б, ' + spd + ' КБ/с — ' + st + (ump ? ' (UMP)' : ''), cls);
+	devLastRange = { state: st, verdict: verdict, http: http, got: got, speed: spd, ump: ump, text: s };
+}
+
+/* Один запрос: время до ответа (включая DNS/TCP/TLS). no-cors — ответ
+   непрозрачный, но сам факт завершения запроса измеряем. */
+function devProbe(url, timeoutMs) {
+	return new Promise(function (resolve) {
+		var t0 = devNow();
+		var done = false;
+		var ctrl = ('AbortController' in window) ? new AbortController() : null;
+		var tm = setTimeout(function () {
+			if (done) return;
+			done = true;
+			if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+			resolve({ ok: false, ms: devNow() - t0, why: 'timeout' });
+		}, timeoutMs || 7000);
+		var opts = { mode: 'no-cors', cache: 'no-store', credentials: 'omit', redirect: 'follow' };
+		if (ctrl) opts.signal = ctrl.signal;
+		fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + '_dev=' + Date.now() + Math.random().toString(36).slice(2), opts)
+			.then(function () {
+				if (done) return;
+				done = true; clearTimeout(tm);
+				resolve({ ok: true, ms: devNow() - t0, why: '' });
+			})
+			.catch(function (e) {
+				if (done) return;
+				done = true; clearTimeout(tm);
+				resolve({ ok: false, ms: devNow() - t0, why: (e && e.name) ? e.name : 'error' });
+			});
+	});
+}
+
+function devPaintNet() {
+	function paint(id, r, isV6) {
+		if (!r) { devSet(id, '—', ''); return; }
+		if (r.ok) {
+			var cls = r.ms < 1000 ? 'dev-ok' : (r.ms < 3000 ? 'dev-warn' : 'dev-bad');
+			devSet(id, devFmt(r.ms), cls);
+		} else if (isV6 && (r.why === 'TypeError' || r.why === 'timeout' || r.why === 'AbortError')) {
+			/* TypeError у fetch к ipv6.google.com — почти всегда отсутствие
+			   IPv6 в сети, а не поломка. Не пугаем сырым именем ошибки. */
+			devSet(id, 'IPv6 нет/недоступен', 'dev-dim');
+		} else {
+			devSet(id, 'ошибка (' + r.why + ', ' + devFmt(r.ms) + ')', 'dev-bad');
+		}
+	}
+	paint('dev_net_yt', devNet.yt);
+	paint('dev_net_img', devNet.img);
+	paint('dev_net_ggc', devNet.ggc);
+	paint('dev_net_v6', devNet.v6, true);
+}
+
+window.devNetTest = function () {
+	var btn = document.getElementById('dev_btn_net');
+	if (btn) btn.disabled = true;
+	devSet('dev_net_state', 'проверяю 4 домена параллельно...', 'dev-dim');
+	devNet = { yt: null, img: null, ggc: null, v6: null };
+	Promise.all([
+		devProbe('https://www.youtube.com/generate_204', 7000).then(function (r) { devNet.yt = r; }),
+		devProbe('https://i.ytimg.com/generate_204', 7000).then(function (r) { devNet.img = r; }),
+		devProbe('https://redirector.googlevideo.com/generate_204', 7000).then(function (r) { devNet.ggc = r; }),
+		devProbe('https://ipv6.google.com/generate_204', 7000).then(function (r) { devNet.v6 = r; })
+	]).then(function () {
+		devPaintNet();
+		var okc = 0, arr = [devNet.yt, devNet.img, devNet.ggc];
+		for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].ok) okc++;
+		devSet('dev_net_state', 'готово: YouTube-домены ' + okc + '/3, IPv6 ' + (devNet.v6 && devNet.v6.ok ? 'есть' : 'нет/недоступен'), okc === 3 ? 'dev-ok' : 'dev-warn');
+		if (btn) btn.disabled = false;
+	});
+};
+
+window.devVideoStop = function () {
+	if (devVid && devVid.__res) {
+		var v = devVid;
+		v.__stop = true;
+		devVideoFinish(v, v.__res);
+		return;
+	}
+	if (devVid) {
+		try { devVid.pause(); } catch (e) {}
+		devVid.__stop = true;
+	}
+	var b = document.getElementById('dev_btn_vstop');
+	if (b) b.disabled = true;
+	var b2 = document.getElementById('dev_btn_video');
+	if (b2) b2.disabled = false;
+};
+
+window.devVideoTest = function () {
+	var url = (document.getElementById('dev_url').value || '').trim();
+	var sec = parseInt(document.getElementById('dev_sec').value || '20', 10);
+	if (!/^https?:\/\//i.test(url)) {
+		devSet('dev_video_state', 'вставьте полную ссылку videoplayback', 'dev-bad');
+		return;
+	}
+	var info = devUrlInfo(url);
+	if (info.sabr || info.rqh) {
+		/* SABR-ссылку НЕ отдаём в <video>: она играется плеером через
+		   POST/UMP, а <video src> штатно вернёт код 4. Проверяем Range
+		   с роутера, но трактуем короткий ответ как «не показательно». */
+		if (devVid) { try { devVid.pause(); } catch (e) {} devVid = null; }
+		var vv = document.getElementById('dev_video');
+		if (vv) vv.style.display = 'none';
+		devSet('dev_video_state', 'SABR/UMP — проверяю Range с роутера...', 'dev-warn');
+		devSet('dev_v_ttfb', '—', ''); devSet('dev_v_canplay', '—', '');
+		devSet('dev_v_played', '—', ''); devSet('dev_v_buffer', '—', '');
+		devSet('dev_v_stalls', '—', ''); devSet('dev_v_hang', '—', '');
+		devSet('dev_v_range', 'запускаю...', 'dev-dim');
+		devSet('dev_v_verdict', 'SABR/UMP — это штатный транспорт YouTube: плеер качает поток POST-запросами, а не через <video src>. GET Range может вернуть 31 Б — это нормально. Проверяю диапазон 256 КБ с роутера...', 'dev-warn');
+		devLastRange = null;
+		var rb = document.getElementById('dev_btn_video');
+		if (rb) rb.disabled = true;
+		var rs = document.getElementById('dev_btn_vstop');
+		if (rs) rs.disabled = true;
+		devRangeProbe(url, sec, function (t, err) {
+			devRangeShow(t, err);
+			if (rb) rb.disabled = false;
+			var r = devLastRange || {};
+			var tail;
+			if (r.state === 'ok') tail = 'Узел отдал диапазон — сеть жива; для реальной полосы смотрите GGC-монитор и видео в приложении.';
+			else if (r.state === 'inconclusive') tail = 'GET Range для SABR не показателен: плеер использует POST/UMP. Это не доказывает обрыв — смотрите GGC-монитор и видео в приложении.';
+			else tail = r.verdict || 'Для прямой проверки возьмите не-SABR ссылку videoplayback с mime=video/mp4.';
+			devSet('dev_video_state', 'SABR/UMP: Range проверен', 'dev-warn');
+			devSet('dev_v_verdict',
+				'SABR/UMP — <video src> не применим; Range с роутера: ' + (r.state || '?') +
+				(r.got && r.got !== '?' ? ', ' + r.got + ' Б' : '') + '. ' + tail, 'dev-warn');
+		});
+		return;
+	}
+	if (devVid) { try { devVid.pause(); } catch (e) {} }
+	var v = document.getElementById('dev_video');
+	v.style.display = 'block';
+	v.__stop = false;
+	v.muted = true;
+	v.playsInline = true;
+	v.preload = 'auto';
+	devVid = v;
+
+	var res = { t0: devNow(), ttfb: null, canplay: null, stalls: 0, waiting: 0, maxBuf: 0, played: 0, hang: false, err: '', ended: false };
+	v.__res = res;
+
+	function onMeta() { /* metadata: размеры/длительность не обязательны */ }
+	function onLoadedData() { if (res.ttfb === null) res.ttfb = devNow() - res.t0; }
+	function onCanPlay() { if (res.canplay === null) res.canplay = devNow() - res.t0; }
+	function onWaiting() { res.waiting++; res.stalls++; }
+	function onError() {
+		var e = v.error;
+		res.errCode = e ? e.code : 0;
+		res.err = 'код ' + (e ? e.code : '?') + (e && e.message ? ' (' + e.message + ')' : '');
+	}
+	function onEnded() { res.ended = true; }
+	v.addEventListener('loadeddata', onLoadedData);
+	v.addEventListener('canplay', onCanPlay);
+	v.addEventListener('waiting', onWaiting);
+	v.addEventListener('error', onError);
+	v.addEventListener('ended', onEnded);
+
+	devSet('dev_video_state', 'загружаю поток...', 'dev-dim');
+	devSet('dev_v_ttfb', '—', ''); devSet('dev_v_canplay', '—', '');
+	devSet('dev_v_played', '—', ''); devSet('dev_v_buffer', '—', '');
+	devSet('dev_v_stalls', '—', ''); devSet('dev_v_hang', '—', '');
+	devSet('dev_v_range', '—', '');
+	devSet('dev_v_verdict', '—', '');
+	devLastRange = null;
+	var b = document.getElementById('dev_btn_vstop');
+	if (b) b.disabled = false;
+	var b2 = document.getElementById('dev_btn_video');
+	if (b2) b2.disabled = true;
+
+	/* запускаем воспроизведение (muted => autoplay разрешён) */
+	try { v.src = url; v.load(); } catch (e) { res.err = String(e); }
+
+	var iv = setInterval(function () {
+		if (!devVid || devVid.__stop || devVid !== v) { clearInterval(iv); return; }
+		var now = devNow();
+		if (v.buffered && v.buffered.length) {
+			var end = v.buffered.end(v.buffered.length - 1);
+			var ahead = end - v.currentTime;
+			if (ahead > res.maxBuf) res.maxBuf = ahead;
+			devSet('dev_v_buffer', ahead.toFixed(1) + ' с', ahead < 1 && now - res.t0 > 4000 ? 'dev-warn' : '');
+		}
+		devSet('dev_v_played', v.currentTime.toFixed(1) + ' с', '');
+		devSet('dev_v_stalls', String(res.stalls), res.stalls > 0 ? 'dev-warn' : 'dev-ok');
+		/* зависание: играем, но currentTime не растёт 1.5 с */
+		var last = v.__lastTime || 0;
+		if (!v.paused && now - res.t0 > 3000 && Math.abs(v.currentTime - last) < 0.05) {
+			v.__still = (v.__still || 0) + 500;
+			if (v.__still >= 1500 && !res.hang) {
+				res.hang = true;
+				devSet('dev_v_hang', 'ДА — видео встало', 'dev-bad');
+			}
+		} else {
+			v.__still = 0;
+			if (!res.hang) devSet('dev_v_hang', 'нет', 'dev-ok');
+		}
+		v.__lastTime = v.currentTime;
+		devSet('dev_v_ttfb', devFmt(res.ttfb), res.ttfb !== null && res.ttfb < 2000 ? 'dev-ok' : (res.ttfb !== null ? 'dev-warn' : ''));
+		devSet('dev_v_canplay', devFmt(res.canplay), '');
+		if (now - res.t0 >= sec * 1000) {
+			clearInterval(iv);
+			devVideoFinish(v, res);
+		}
+	}, 500);
+
+	/* Начать играть, как только появились данные (без пользовательского жеста
+	   некоторые браузеры всё равно ждут canplay — muted снимает ограничение). */
+	var tryPlay = setInterval(function () {
+		if (!devVid || devVid !== v || v.__stop) { clearInterval(tryPlay); return; }
+		if (v.readyState >= 2) {
+			v.play().then(function () {}).catch(function (e) {
+				res.err = res.err || ('play: ' + (e && e.name ? e.name : e));
+			});
+			clearInterval(tryPlay);
+		}
+	}, 300);
+};
+
+function devMediaHint(code) {
+	if (code === 4) {
+		var ua = navigator.userAgent || '';
+		var apple = /iPhone|iPad|iPod/.test(ua) ||
+			(/Safari/.test(ua) && !/Chrome|CriOS|Edg|Firefox|FxiOS/.test(ua));
+		return 'это НЕ обрыв сети, а ссылка, которую <video src> не умеет играть (MEDIA_ERR_SRC_NOT_SUPPORTED): ' +
+			'SABR/UMP (плеер YouTube качает её POST-запросами), истёкшая/IP-привязанная или не медиаформат. ' +
+			'Если видео играет в приложении — сеть и стратегия в порядке. Для проверки <video> возьмите ' +
+			'свежую не-SABR ссылку videoplayback с mime=video/mp4 (Range); Range-проба с роутера покажет, живёт ли узел.' +
+			(apple ? ' На Safari/iOS/TV дополнительно попробуйте профиль iOS/Safari из списка отпечатков.' : '');
+	}
+	if (code === 3) return 'ошибка декодирования (MEDIA_ERR_DECODE): поток пришёл, но формат/кодек не поддержан. Это не сетевой обрыв.';
+	if (code === 2) return 'сетевая ошибка медиастека (MEDIA_ERR_NETWORK): поток оборвался. Проверьте узел, стратегию и GGC-монитор.';
+	if (code === 1) return 'воспроизведение прервано (MEDIA_ERR_ABORTED).';
+	return 'медиастек вернул ошибку.';
+}
+
+function devVideoFinish(v, res) {
+	try { v.pause(); } catch (e) {}
+	var b = document.getElementById('dev_btn_vstop');
+	if (b) b.disabled = true;
+	var b2 = document.getElementById('dev_btn_video');
+	if (b2) b2.disabled = false;
+
+	var info = devUrlInfo((document.getElementById('dev_url').value || '').trim());
+	var verdict, cls, runRange = false;
+	if (res.err) {
+		if (info.sabr || info.rqh) {
+			verdict = 'SABR/UMP — ссылка для POST-запросов плеера, <video src> не применим (это не ошибка сети). Проверяю Range с роутера...';
+			cls = 'dev-warn';
+			runRange = true;
+		} else if (res.errCode === 4) {
+			verdict = 'ССЫЛКА НЕ ДЛЯ <video> (код 4): ' + devMediaHint(4) + ' Проверяю Range с роутера...';
+			cls = 'dev-warn';
+			runRange = true;
+		} else {
+			verdict = 'МЕДИАСТЕК: ' + res.err + ' — ' + devMediaHint(res.errCode);
+			cls = 'dev-bad';
+		}
+	}
+	else if (res.hang) { verdict = 'ЗАВИСАНИЕ: поток встал на ' + Math.round(v.currentTime) + ' с (буфер не растёт). Это data-фаза/узел — варианты 8–11 и GGC-монитор.'; cls = 'dev-bad'; }
+	else if (res.ttfb !== null && res.ttfb > 3000) { verdict = 'МЕДЛЕННО: первый кадр ' + devFmt(res.ttfb) + '.'; cls = 'dev-warn'; }
+	else if (res.stalls > 2) { verdict = 'РЫВКИ: ' + res.stalls + ' ожиданий за ' + Math.round(v.currentTime) + ' с.'; cls = 'dev-warn'; }
+	else if (v.currentTime < 1) { verdict = 'НЕТ ВОСПРОИЗВЕДЕНИЯ: currentTime не растёт — поток не пошёл.'; cls = 'dev-bad'; }
+	else { verdict = 'OK: играет ' + v.currentTime.toFixed(1) + ' с, первый кадр ' + devFmt(res.ttfb) + ', буфер до ' + res.maxBuf.toFixed(1) + ' с.'; cls = 'dev-ok'; }
+
+	devSet('dev_v_verdict', verdict, cls);
+	devSet('dev_v_ttfb', devFmt(res.ttfb), res.ttfb !== null && res.ttfb < 2000 ? 'dev-ok' : (res.ttfb !== null ? 'dev-warn' : ''));
+	devSet('dev_v_canplay', devFmt(res.canplay), '');
+	devSet('dev_v_played', v.currentTime.toFixed(1) + ' с', '');
+	devSet('dev_v_buffer', res.maxBuf.toFixed(1) + ' с', '');
+	devSet('dev_v_stalls', String(res.stalls), res.stalls > 0 ? 'dev-warn' : 'dev-ok');
+	devSet('dev_v_hang', res.hang ? 'ДА' : 'нет', res.hang ? 'dev-bad' : 'dev-ok');
+	devSet('dev_video_state', 'готово', 'dev-dim');
+	devVid = null;
+
+	/* Код 4 без SABR — тоже неподходящая ссылка, а не «плеер сломан».
+	   Range с роутера отделяет ссылку от сети и даёт факты в отчёт. */
+	if (runRange && !devLastRange) {
+		devSet('dev_v_range', 'проверяю...', 'dev-dim');
+		devRangeProbe((document.getElementById('dev_url').value || '').trim(), 20, function (t, err) {
+			devRangeShow(t, err);
+			var r = devLastRange || {};
+			if (!r.state) return;
+			var base = (info.sabr || info.rqh) ? 'SABR/UMP — ссылка для POST-запросов плеера, <video src> не применим.' : 'ССЫЛКА НЕ ДЛЯ <video> (код 4).';
+			var extra = r.state === 'ok' ? 'Поток с роутера идёт — сеть жива, дело только в выборе ссылки для <video>.' :
+				(r.state === 'inconclusive' && (info.sabr || info.rqh)) ?
+					'GET Range для SABR не показателен: плеер качает POST/UMP. Это не доказывает обрыв — смотрите GGC-монитор и видео в приложении.' :
+				(r.verdict || 'Возьмите свежую прямую ссылку videoplayback с mime=video/mp4.');
+			devSet('dev_v_verdict', base + ' Range с роутера: ' + r.state +
+				(r.got && r.got !== '?' ? ', ' + r.got + ' Б' : '') + '. ' + extra, 'dev-warn');
+		});
+	}
+}
+
+function devLine(name, val) {
+	return name + ': ' + val;
+}
+window.devBuildReport = function () {
+	var out = [];
+	out.push('=== TSPU device report ===');
+	out.push(devLine('time', new Date().toISOString()));
+	out.push(devLine('ua', navigator.userAgent));
+	out.push(devLine('screen', (screen.width || 0) + 'x' + (screen.height || 0) + ' dpr=' + (window.devicePixelRatio || 1)));
+	out.push(devLine('lang', navigator.language || '?'));
+	if (navigator.connection && navigator.connection.effectiveType) {
+		out.push(devLine('connection', navigator.connection.effectiveType + ' downlink=' + (navigator.connection.downlink || '?') + ' rtt=' + (navigator.connection.rtt || '?')));
+	}
+	out.push('');
+	out.push('--- DNS/TLS/HTTP (no-cors, время до ответа) ---');
+	out.push(devLine('www.youtube.com', devNet.yt ? (devNet.yt.ok ? devFmt(devNet.yt.ms) : 'FAIL ' + devNet.yt.why + ' ' + devFmt(devNet.yt.ms)) : '—'));
+	out.push(devLine('i.ytimg.com', devNet.img ? (devNet.img.ok ? devFmt(devNet.img.ms) : 'FAIL ' + devNet.img.why + ' ' + devFmt(devNet.img.ms)) : '—'));
+	out.push(devLine('redirector.googlevideo.com', devNet.ggc ? (devNet.ggc.ok ? devFmt(devNet.ggc.ms) : 'FAIL ' + devNet.ggc.why + ' ' + devFmt(devNet.ggc.ms)) : '—'));
+	out.push(devLine('ipv6.google.com', devNet.v6 ? (devNet.v6.ok ? 'OK ' + devFmt(devNet.v6.ms) : 'IPv6 нет/недоступен (это нормально для IPv4-сети)') : '—'));
+	out.push('');
+	out.push('--- video (это устройство) ---');
+	function vt(id) { var el = document.getElementById(id); return el ? el.textContent : '—'; }
+	var vurl = (document.getElementById('dev_url').value || '').trim();
+	var vinfo = devUrlInfo(vurl);
+	out.push(devLine('sabr_rqh', (vinfo.sabr || vinfo.rqh) ? 'yes (SABR/UMP: плеер качает POST, <video src> не применим)' : (vinfo.ump ? 'yes (UMP)' : 'no')));
+	out.push(devLine('ttfb', vt('dev_v_ttfb')));
+	out.push(devLine('canplay', vt('dev_v_canplay')));
+	out.push(devLine('played', vt('dev_v_played')));
+	out.push(devLine('max_buffer', vt('dev_v_buffer')));
+	out.push(devLine('stalls', vt('dev_v_stalls')));
+	out.push(devLine('hang', vt('dev_v_hang')));
+	out.push(devLine('range_router', vt('dev_v_range')));
+	if (devLastRange && devLastRange.state) {
+		out.push(devLine('range_state', devLastRange.state + (devLastRange.ump ? ' (UMP)' : '')));
+		if (devLastRange.verdict) out.push(devLine('range_verdict', devLastRange.verdict));
+	}
+	out.push(devLine('verdict', vt('dev_v_verdict')));
+	out.push('');
+	out.push('--- URL (без подписи не сохраняем; только хост) ---');
+	try {
+		var u = new URL((document.getElementById('dev_url').value || '').trim());
+		out.push(devLine('video_host', u.hostname));
+	} catch (e) { out.push('video_host: —'); }
+	devReportText = out.join('\n');
+	document.getElementById('dev_report').value = devReportText;
+	devSet('dev_report_state', 'отчёт собран', 'dev-dim');
+};
+
+window.devCopyReport = function () {
+	if (!devReportText) window.devBuildReport();
+	var ta = document.getElementById('dev_report');
+	ta.select(); ta.setSelectionRange(0, ta.value.length);
+	var ok = false;
+	try { ok = document.execCommand('copy'); } catch (e) {}
+	if (!ok && navigator.clipboard) {
+		navigator.clipboard.writeText(devReportText).then(function () {
+			devSet('dev_report_state', 'скопировано', 'dev-ok');
+		}, function () { devSet('dev_report_state', 'не удалось скопировать — выделите текст вручную', 'dev-bad'); });
+		return;
+	}
+	devSet('dev_report_state', ok ? 'скопировано' : 'не удалось скопировать — выделите текст вручную', ok ? 'dev-ok' : 'dev-bad');
+};
+
+window.devSaveReport = function () {
+	if (!devReportText) window.devBuildReport();
+	devSet('dev_report_state', 'сохраняю на роутере...', 'dev-dim');
+	var x = new XMLHttpRequest();
+	x.open('POST', DEV_SAVE, true);
+	x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+	x.onreadystatechange = function () {
+		if (x.readyState === 4) {
+			if (x.status === 200) devSet('dev_report_state', 'сохранён на роутере: ' + x.responseText, 'dev-ok');
+			else devSet('dev_report_state', 'HTTP-ошибка ' + x.status, 'dev-bad');
+		}
+	};
+	try {
+		x.send('text=' + encodeURIComponent(devReportText) +
+			'&token=' + encodeURIComponent(DEV_TOKEN));
+	} catch (e) {
+		devSet('dev_report_state', 'ошибка отправки: ' + e, 'dev-bad');
+	}
+};
+
+devSet('dev_net_state', 'нажмите «Проверить сеть»', 'dev-dim');
+</script>
+
+<%+footer%>

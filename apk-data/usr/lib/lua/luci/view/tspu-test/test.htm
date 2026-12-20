@@ -50,11 +50,11 @@
 
 <div class="cbi-map" id="tspu_test_map">
 	<h2 class="tspu-h1">TSPU test</h2>
-	<div class="tspu-subtitle">Класс-тест ТСПУ провайдера (версия: v@APP_VERSION@)</div>
+	<div class="tspu-subtitle">Экспресс-диагностика фильтрации ТСПУ вашего провайдера. <span style="color:#888">Версия: @APP_VERSION@</span></div>
 	<div class="cbi-map-descr">
 		<div class="tspu-quote">
 			<div>Определяет, какие механики десинхронизации пропускает ТСПУ вашего провайдера: 34 стратегии на TLS 1.2 и TLS 1.3 в режиме SCANLEVEL=force.</div>
-			<div class="tspu-quote-note">На время теста служба Zapret2 останавливается и запускается обратно по завершении. Финальную проверку стратегии всегда делайте в браузере в режиме Инкогнито.</div>
+			<div class="tspu-quote-note">На время теста служба Zapret2 останавливается и запускается обратно по завершении. Отключите VPN/WARP на время теста. Финальную проверку стратегии всегда делайте в браузере в режиме Инкогнито.</div>
 		</div>
 	</div>
 
@@ -67,6 +67,7 @@
 			<button id="tspu_tab_btn_can" type="button" onclick="tspuTab('can')">Канарейка</button>
 			<button id="tspu_tab_btn_sel" type="button" onclick="tspuTab('sel')">Подбор</button>
 			<button id="tspu_tab_btn_tra" type="button" onclick="tspuTab('tra')">Транспорт</button>
+			<button id="tspu_tab_btn_dev" type="button" onclick="tspuTab('dev')">Устройства</button>
 		</div>
 		<div id="tspu_tab_test">
 		<div class="cbi-value">
@@ -196,6 +197,12 @@
 					<div id="tspu_gen_status" style="margin-top:.3em; font-size:.92em; color:#888"></div>
 				</div>
 			</div>
+			<div class="cbi-value" id="tspu_gen_verdict_wrap" style="display:none">
+				<label class="cbi-value-title">Вердикт для видео (до стратегий)</label>
+				<div class="cbi-value-field">
+					<div id="tspu_gen_verdict" style="white-space:pre-line; line-height:1.5; padding:.55em .75em; border-left:3px solid #9aa4ad; background:rgba(255,255,255,.04); border-radius:4px"></div>
+				</div>
+			</div>
 			<div class="cbi-value" id="tspu_gen_out_wrap" style="display:none">
 				<label class="cbi-value-title">Готовые стратегии для Zapret2</label>
 				<div class="cbi-value-field">
@@ -208,7 +215,7 @@
 				<label class="cbi-value-title">Применить в Zapret2</label>
 				<div class="cbi-value-field">
 					<label style="font-size:.92em; color:#888">Список хостов для секции: </label>
-					<input id="tspu_hl_input" type="text" placeholder="пусто = авто по домену (или имя списка: discord, amdm...)" style="max-width:420px">
+					<input id="tspu_hl_input" type="text" placeholder="пусто = авто по домену; all = весь TCP:443; или имя списка: discord, amdm..." style="max-width:460px">
 					<select id="tspu_l3_sel" class="cbi-input-select" style="width:auto; margin:.3em .5em 0 0" title="На какой версии IP действует секция (если тест был и по IPv6 - выбирайте по его вердикту)">
 						<option value="ipv4" selected="selected">Фильтр L3: IPv4</option>
 						<option value="ipv6">Фильтр L3: IPv6</option>
@@ -234,9 +241,9 @@
 			<div class="cbi-value">
 				<label class="cbi-value-title">Управление</label>
 				<div class="cbi-value-field">
-					<button class="btn cbi-button" onclick="prodStart()">Запустить пробу</button>
-					<button class="btn cbi-button cbi-button-negative" onclick="prodStop()">Остановить</button>
-					<button class="btn cbi-button cbi-button-neutral" onclick="prodClear()">Очистить отчёт</button>
+					<button id="prod_btn_start" class="btn cbi-button" onclick="prodStart()">Запустить пробу</button>
+					<button id="prod_btn_stop" class="btn cbi-button cbi-button-negative" onclick="prodStop()" disabled>Остановить</button>
+					<button id="prod_btn_clear" class="btn cbi-button cbi-button-neutral" onclick="prodClear()">Очистить отчёт</button>
 					<div style="color:#888; margin-top:.3em; font-size:.92em">Проба идёт при запущенном Zapret2 — меряет вашу текущую стратегию. Если Zapret2 остановлен, будет предупреждение (проба меряет голый ТСПУ).</div>
 				</div>
 			</div>
@@ -284,9 +291,9 @@
 				<label class="cbi-value-title">Управление</label>
 				<div class="cbi-value-field">
 					<label style="display:inline-block; margin-right:1.2em"><input type="checkbox" id="val_utls"> Отпечаток браузера (uTLS Chrome; только TLS 1.3)</label>
-					<button class="btn cbi-button" onclick="valStart()">Валидировать</button>
-					<button class="btn cbi-button cbi-button-negative" onclick="valStop()">Остановить</button>
-					<button class="btn cbi-button cbi-button-neutral" onclick="valClear()">Очистить отчёт</button>
+					<button id="val_btn_start" class="btn cbi-button" onclick="valStart()">Валидировать</button>
+					<button id="val_btn_stop" class="btn cbi-button cbi-button-negative" onclick="valStop()" disabled>Остановить</button>
+					<button id="val_btn_clear" class="btn cbi-button cbi-button-neutral" onclick="valClear()">Очистить отчёт</button>
 				</div>
 			</div>
 			<div class="cbi-value">
@@ -321,9 +328,9 @@
 			<div class="cbi-value">
 				<label class="cbi-value-title">Управление</label>
 				<div class="cbi-value-field">
-					<button class="btn cbi-button" onclick="canStart()">Запустить канарейку</button>
-					<button class="btn cbi-button cbi-button-negative" onclick="canStop()">Остановить</button>
-					<button class="btn cbi-button cbi-button-neutral" onclick="canClear()">Очистить логи</button>
+					<button id="can_btn_start" class="btn cbi-button" onclick="canStart()">Запустить канарейку</button>
+					<button id="can_btn_stop" class="btn cbi-button cbi-button-negative" onclick="canStop()" disabled>Остановить</button>
+					<button id="can_btn_clear" class="btn cbi-button cbi-button-neutral" onclick="canClear()">Очистить логи</button>
 					<div style="color:#888; margin-top:.3em; font-size:.92em">Канарейка работает в фоне до перезагрузки роутера или остановки. Запросы идут через текущую стратегию Zapret2 — она должна быть запущена.</div>
 				</div>
 			</div>
@@ -345,7 +352,7 @@
 		</div>
 
 		<div id="tspu_tab_sel" style="display:none">
-			<p class="cbi-section-descr"><b>Подбор блока circular под РЕАЛЬНЫЕ узлы</b> (ytbest). Приложение само слушает, к каким узлам googlevideo ходит YouTube, прогоняет кандидатов на трудных узлах обычным curl и с отпечатком браузера (uTLS Chrome, kyber), отсеивает «мягкие» узлы и собирает готовую лестницу. Конфиг Zapret2 не меняет — блок вставляете сами.</p>
+			<p class="cbi-section-descr"><b>Подбор блока circular под РЕАЛЬНЫЕ узлы</b> (ttcore). Приложение само слушает, к каким узлам googlevideo ходит YouTube, прогоняет кандидатов на трудных узлах обычным curl и с отпечатком браузера (uTLS Chrome, kyber), отсеивает «мягкие» узлы и собирает готовую лестницу. Конфиг Zapret2 не меняет — блок вставляете сами.</p>
 			<div class="cbi-value">
 				<label class="cbi-value-title">Как пользоваться</label>
 				<div class="cbi-value-field"><div style="color:#ccc; font-size:.95em">
@@ -369,17 +376,20 @@
 			<div class="cbi-value">
 				<label class="cbi-value-title">Управление</label>
 				<div class="cbi-value-field">
-					<button class="btn cbi-button" onclick="selSelftest()">Проверка установки</button>
-					<button class="btn cbi-button cbi-button-neutral" onclick="selNodes()">Слушание узлов (без прогонов)</button>
-					<button class="btn cbi-button cbi-button-neutral" onclick="selCand()">Кандидаты из отчёта</button>
-					<button class="btn cbi-button cbi-button-negative" onclick="selStop()">Остановить</button>
-					<button class="btn cbi-button cbi-button-neutral" onclick="selClear()">Очистить отчёты</button>
-					<div style="color:#888; margin-top:.3em; font-size:.92em">«Слушание узлов» — только слушание сети в течение поля «Слушать сеть, с»: во время него смотрите YouTube — узлы появляются из вашего трафика. «Кандидаты из отчёта» — набор строк для прогонов: персональный (строки, прошедшие Тест) или стандартный, если отчёта Теста в /tmp нет (очищается перезагрузкой); пересобирается при каждом нажатии. «Очистить отчёты» стирает отчёты, узлы и логи слушания; файл кандидатов сохраняется. Взаимоисключение с тестом/валидатором — ytbest сам проверяет занятость.</div>
+					<button id="sel_btn_selftest" class="btn cbi-button" onclick="selSelftest()">Проверка установки</button>
+					<button id="sel_btn_nodes" class="btn cbi-button cbi-button-neutral" onclick="selNodes()">Слушание узлов (без прогонов)</button>
+					<button id="sel_btn_cand" class="btn cbi-button cbi-button-neutral" onclick="selCand()">Кандидаты из отчёта</button>
+					<button id="sel_btn_stop" class="btn cbi-button cbi-button-negative" onclick="selStop()" disabled="disabled" title="Активна только во время слушания или прогона">Остановить</button>
+					<button id="sel_btn_clear" class="btn cbi-button cbi-button-neutral" onclick="selClear()">Очистить отчёты</button>
+					<div style="color:#888; margin-top:.3em; font-size:.92em">«Слушание узлов» — только слушание сети в течение поля «Слушать сеть, с»: во время него смотрите YouTube — узлы появляются из вашего трафика. «Кандидаты из отчёта» — набор строк для прогонов: персональный (строки, прошедшие Тест) или стандартный, если отчёта Теста в /tmp нет (очищается перезагрузкой); пересобирается при каждом нажатии. «Очистить отчёты» стирает отчёты, узлы и логи слушания; файл кандидатов сохраняется. Взаимоисключение с тестом/валидатором — ttcore сам проверяет занятость. Кнопка «Остановить» активна только во время слушания/подбора и возвращает Zapret2.</div>
 				</div>
 			</div>
 			<div class="cbi-value">
 				<label class="cbi-value-title">Статус</label>
-				<div class="cbi-value-field"><div id="sel_status" style="white-space:pre-wrap">—</div></div>
+				<div class="cbi-value-field">
+					<div id="sel_countdown" style="font-weight:bold; font-family:monospace; color:#c45; margin-bottom:.35em"></div>
+					<div id="sel_status" style="white-space:pre-wrap">—</div>
+				</div>
 			</div>
 			<div class="cbi-value">
 				<label class="cbi-value-title">Отчёт подбора</label>
@@ -391,21 +401,25 @@
 					<textarea id="sel_block" readonly="readonly" wrap="off" style="width:100%; height:180px; font-family:monospace; white-space:pre; padding:.5em"></textarea>
 					<div style="margin-top:.4em">
 						<button class="btn cbi-button cbi-button-positive" onclick="selApply()">Применить блок в Zapret2</button>
-						<div style="color:#888; margin-top:.3em; font-size:.92em">Применение создаёт секцию tspu_test с параметрами: порт 443, IPv4, TCP, фильтр L7 = TLS (обязателен — все механики блока работают на TLS-хендшейке), список хостов — ваш YouTube-список (имя резолвится по вкладке «Списки»). Перед применением секция резервируется; при ошибке — автоматический откат. После применения перезапустите Zapret2 и проверьте видео (Инкогнито).</div>
+						<div style="color:#888; margin-top:.3em; font-size:.92em">Применение создаёт секцию tspu_test с параметрами: порт 443, IPv4, TCP, список хостов — ваш YouTube-список (имя резолвится по вкладке «Списки»). Фильтр L7 задаётся только для обычных TLS-стратегий; если в блоке есть техники нулевой фазы (wssize/wsize/syndata/oob/synack), L7 НЕ ставится — секция действует на весь TCP 443 выбранных доменов, поэтому для приложений/TV используйте универсальные варианты 8–11. Перед применением секция резервируется; при ошибке — автоматический откат. После применения перезапустите Zapret2 и проверьте видео (Инкогнито).</div>
 					</div>
 				</div>
 			</div>
 		</div>
 		<div id="tspu_tab_tra" style="display:none">
 			<div class="tspu-quote">
-				<div>Проверка измеряет, какие ТРАНСПОРТЫ проходит ваш ТСПУ к узлам YouTube и зарубежным сайтам, и даёт вердикт — что делать с видео: <b>sni</b> — ТСПУ читает имена сайтов (обычная фильтрация): работают все стратегии nfqws2, туннель не нужен; <b>freeze</b> — ТСПУ душит долгие соединения по объёму: видео обрывается после ~16–20 КБ независимо от стратегий — помогает туннель или дробление загрузки на много соединений; <b>ipdrop</b> — узлы закрыты по адресу целиком (как Instagram по IP): стратегии бессильны, видео только через туннель (WARP/WireGuard/ESP). Адресная проба идёт по ВСЕМ узлам из Подбора (до 5).</div>
+				<div>Проверка измеряет, какие ТРАНСПОРТЫ проходит ваш ТСПУ к узлам YouTube и зарубежным сайтам, и даёт вердикт — что делать с видео: <b>sni</b> — ТСПУ читает имена сайтов (обычная фильтрация): работают стратегии nfqws2, туннель не нужен; <b>freeze</b> — ТСПУ душит долгие соединения по объёму: видео обрывается после ~16–20 КБ независимо от стратегии — помогает туннель или дробление загрузки на много соединений; <b>ipdrop</b> — конкретные IP закрыты по адресу (как Instagram по IP): для ЭТИХ адресов пакетные стратегии не помогут, но SNI-класс и другие узлы продолжают обходиться nfqws2. <b>sni+ipdrop</b> — смешанный класс: часть узлов живая для nfqws2, часть закрыта адресно. Адресная проба идёт по ВСЕМ узлам из Подбора (до 6).</div>
 				<div class="tspu-quote-note">Смотреть видео во время проверки НЕ нужно — весь трафик генерирует сама проверка (до ~1,5 мин в зависимости от числа узлов, до ~6 МБ на пробу заморозки). Ничего не меняет в настройках; обновлять страницу безопасно — прогресс и отчёт сохраняются.</div>
 			</div>
 			<div class="cbi-value">
 				<label class="cbi-value-title">Проверка</label>
 				<div class="cbi-value-field">
 					<button class="btn cbi-button cbi-button-positive" onclick="trStart()">Запустить проверку транспорта</button>
-					<div style="color:#888; margin-top:.3em; font-size:.92em">Зачем это Подбору: если узлы окажутся закрыты адресно, Подбор честно скажет «нужен туннель» и подскажет какой — по возможностям вашей прошивки (ESP/WireGuard) или WARP на устройствах. При классе sni туннель не нужен — работают стратегии.</div>
+					<label style="display:inline-block; margin-left:.8em; font-size:.92em; color:#888; cursor:pointer">
+						<input type="checkbox" id="tra_nostop" style="vertical-align:middle" />
+						не останавливать Zapret2 на время проверки
+					</label>
+					<div style="color:#888; margin-top:.3em; font-size:.92em">Без галочки проверка временно останавливает Zapret2 и возвращает его после прогона. С галочкой Zapret2 остаётся включённым: стратегии продолжают работать, но их nfqws2 может влиять на замер. Зачем это Подбору: если узлы окажутся закрыты адресно, Подбор честно скажет «нужен туннель» и подскажет какой — по возможностям вашей прошивки (ESP/WireGuard) или WARP на устройствах. При классе sni туннель не нужен — работают стратегии.</div>
 				</div>
 			</div>
 			<div class="cbi-value">
@@ -417,12 +431,163 @@
 				<div class="cbi-value-field"><textarea id="tra_out" readonly="readonly" wrap="off" style="width:100%; height:320px; font-family:monospace; white-space:pre; padding:.5em"></textarea></div>
 			</div>
 			<div class="cbi-value">
+				<label class="cbi-value-title" for="rr_targets_input">Ручные rr-узлы</label>
+				<div class="cbi-value-field">
+					<textarea id="rr_targets_input" wrap="off" style="width:100%; height:120px; font-family:monospace; white-space:pre; padding:.5em" placeholder="Вставьте URL videoplayback или имена rr-узлов — по одному в строке; URL преобразуется в hostname"></textarea>
+					<button class="btn cbi-button cbi-button-apply" onclick="rrAdd()">Добавить</button>
+					<button class="btn cbi-button cbi-button-negative" onclick="rrClear()">Очистить</button>
+					<button class="btn cbi-button cbi-button-neutral" onclick="rrShow()">Показать список</button>
+					<div id="rr_targets_count" style="margin-top:.3em; font-size:.92em; color:#888"></div>
+					<div style="color:#888; margin-top:.3em; font-size:.92em">Формат: rrN---sn-XXXX.googlevideo.com. URL из F12 → Network → Copy link address вставляйте целиком — узел извлечётся автоматически. Ручные узлы идут первыми в адресной пробе «Транспорта» и в GGC-ремапе.</div>
+				</div>
+			</div>
+			<div class="cbi-value">
+				<label class="cbi-value-title" for="sni_probe_ip">SNI-проба</label>
+				<div class="cbi-value-field">
+					<input id="sni_probe_ip" type="text" placeholder="74.125.99.66" style="max-width:180px">
+					<input id="sni_probe_dom" type="text" placeholder="www.youtube.com" style="max-width:200px">
+					<button class="btn cbi-button cbi-button-apply" onclick="sniProbe()">Проверить</button>
+					<div id="sni_probe_status" style="margin-top:.3em; font-size:.92em; color:#888"></div>
+					<div style="color:#888; margin-top:.3em; font-size:.92em">Ручная проверка IP: SNI цели (youtube) vs чужой SNI (cloudflare) → класс: open / sni / ipdrop. Вставьте IP из отчёта «Транспорта» (в скобках) или из вывода «Подбора».</div>
+					<textarea id="sni_probe_out" readonly="readonly" wrap="off" style="width:100%; height:120px; font-family:monospace; white-space:pre; padding:.5em; margin-top:.3em"></textarea>
+				</div>
+			</div>
+			<div class="cbi-value">
 				<label class="cbi-value-title">GGC-ремап (пиннинг живых узлов)</label>
 				<div class="cbi-value-field">
 					<button class="btn cbi-button" onclick="traRemap()">Сгенерировать ремап из узлов</button>
+					<button class="btn cbi-button cbi-button-neutral" onclick="traRemapCheck()">Проверить применённый ремап</button>
 					<button class="btn cbi-button cbi-button-apply" onclick="traRemapApply()">Применить ремап</button>
 					<button class="btn cbi-button cbi-button-negative" onclick="traRemapOff()">Снять ремап</button>
-					<div style="color:#888; margin-top:.3em; font-size:.92em">Фиксирует DNS-ответы наблюдённых семейств узлов (rrN---sn-XXXX) на их текущие IP (резолв через DoH мимо fake-IP DNS) — YouTube перестаёт «терять» рабочий узел при ротации DNS (запись матчит все поддомены семейства). Запись идёт через uci в главный конфиг dnsmasq — переживает перезагрузку роутера; «Применить» перезапускает dnsmasq (краткий DNS-перерыв, соединения не рвутся); при ротации GGC запиненный IP может умереть — снимается кнопкой «Снять». Узлы берутся из вкладки «Подбор» (слушание сети).</div>
+					<div style="color:#888; margin-top:.3em; font-size:.92em">Фиксирует DNS-ответы наблюдённых семейств узлов (rrN---sn-XXXX или sn-XXXX) на их текущие IP (резолв через DoH мимо fake-IP DNS) — YouTube перестаёт «терять» рабочий узел при ротации DNS (запись матчит все поддомены семейства). Запись идёт через uci в главный конфиг dnsmasq — переживает перезагрузку роутера; «Применить» перезапускает dnsmasq (краткий DNS-перерыв, соединения не рвутся); при ротации GGC запиненный IP может умереть — снимается кнопкой «Снять». Узлы берутся из вкладки «Подбор» (слушание сети). Ремап не выбирает самый быстрый GGC: он фиксирует IP текущего семейства. Если сам узел деградировал (как в обсуждении NTC про плохие GGC), снимите ремап и дайте DNS выбрать другое семейство.</div>
+					<div style="margin-top:.55em; padding:.5em .6em; border-left:3px solid #6a9; background:rgba(0,0,0,.18); font-size:.9em">
+						<b>Проверить, что ремап применён и работает</b> (SSH на роутер):
+						<pre style="margin:.35em 0 0; white-space:pre-wrap; font-family:monospace; color:#bcd">tspu-test yt remap status
+nslookup rr1---sn-XXXX.googlevideo.com 127.0.0.1</pre>
+						<div style="margin-top:.35em; color:#aaa">В статусе будут записи <code>address=/rrN---sn-…/IP</code> и проверка TCP 443. <code>nslookup</code> через <code>127.0.0.1</code> должен вернуть <b>тот же IP</b>, что в списке. Если вернулся другой адрес из пула — запись не применилась или её перекрыло другое правило dnsmasq; если вернулся правильный IP, а видео не идёт — причина не в DNS (смотрите «Транспорт», видео-пробу и GGC-монитор). Клиенты с внешним DNS/DoH (AdGuard Home, браузерный DoH) ремап обходят.</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div id="tspu_tab_dev" style="display:none">
+			<div class="tspu-quote">
+				<div>Всё, что зависит от <b>конкретного устройства</b>: отпечаток TLS-клиента, реальная видео-проба, проверка DNS/TLS/видео в браузере телефона и GGC-live-монитор потоков приложения по conntrack.</div>
+				<div class="tspu-quote-note">Общий принцип: браузер на ПК может работать, а приложение на TV/телефоне — нет: у них другой TLS-стек, другой QUIC и другие узлы. Здесь можно увидеть, где именно встаёт поток.</div>
+			</div>
+
+			<div class="cbi-value">
+				<label class="cbi-value-title" for="dev_profile">Отпечаток устройства</label>
+				<div class="cbi-value-field">
+					<select id="dev_profile" class="cbi-input-select" style="width:auto; max-width:320px">
+						<option value="chrome">Chrome (десктоп)</option>
+						<option value="android">Android / Cronet (приближение Chrome)</option>
+						<option value="ios">iPhone / iPad (iOS)</option>
+						<option value="safari">Safari (macOS)</option>
+						<option value="firefox">Firefox</option>
+						<option value="edge">Edge</option>
+					</select>
+					<button class="btn cbi-button cbi-button-apply" onclick="profileSave()">Сохранить профиль</button>
+					<button class="btn cbi-button" onclick="profileTest()">Проверить отпечатком</button>
+					<div id="dev_profile_status" style="white-space:pre-wrap; color:#888; margin-top:.4em">Профиль влияет на utlscurl в «Валидаторе» (UTLS_HELLO): Chrome — по умолчанию; Android/Cronet изображается Chrome (отдельного HelloAndroid в utlscurl нет); iOS/Safari/Firefox/Edge — реальные отпечатки. TLS 1.2 делегируется обычному curl.</div>
+				</div>
+			</div>
+
+			<div class="cbi-value">
+				<label class="cbi-value-title" for="dev_video_url">Видео-проба (ссылка videoplayback)</label>
+				<div class="cbi-value-field">
+					<textarea id="dev_video_url" wrap="off" style="width:100%; height:76px; font-family:monospace; padding:.5em" placeholder="https://rr5---sn-....googlevideo.com/videoplayback?... — скопируйте из F12 → Network → фильтр videoplayback → Copy link address"></textarea>
+					<div style="margin-top:.4em">
+						<label style="font-size:.92em; color:#888">Лимит времени: </label>
+						<select id="dev_video_sec" class="cbi-input-select" style="width:auto">
+							<option value="20" selected="selected">20 с</option>
+							<option value="30">30 с</option>
+							<option value="60">60 с</option>
+						</select>
+						<button class="btn cbi-button cbi-button-positive" onclick="videoProbe()">Видео-проба</button>
+						<span style="color:#888; font-size:.92em">Ссылки videoplayback короткоживущие — вставляйте свежую.</span>
+					</div>
+					<div id="dev_video_status" style="white-space:pre-wrap; margin-top:.4em"></div>
+					<textarea id="dev_video_out" readonly="readonly" wrap="off" style="width:100%; height:190px; font-family:monospace; white-space:pre; padding:.5em; margin-top:.4em"></textarea>
+				</div>
+			</div>
+
+			<div class="cbi-value">
+				<label class="cbi-value-title">Проверить это устройство</label>
+				<div class="cbi-value-field">
+					<a id="dev_link" class="btn cbi-button cbi-button-neutral" href="#" target="_blank" rel="noopener">Открыть страницу для телефона</a>
+					<button class="btn cbi-button" onclick="devShowReport()">Показать отчёт с телефона</button>
+					<div style="color:#888; margin-top:.4em; font-size:.92em">Откройте эту ссылку <b>на телефоне/планшете</b> в той же Wi-Fi сети и войдите в LuCI. Страница измерит DNS/TLS запросами из браузера устройства и проиграет видео его медиастеком (TTFB, буфер, зависания). Результат можно сохранить на роутере и прислать в поддержку.</div>
+					<div id="dev_link_url" style="font-family:monospace; font-size:.9em; color:#888; margin-top:.2em"></div>
+					<textarea id="dev_phone_out" readonly="readonly" wrap="off" style="width:100%; height:150px; font-family:monospace; white-space:pre; padding:.5em; margin-top:.4em; display:none"></textarea>
+				</div>
+			</div>
+
+			<div class="cbi-value">
+				<label class="cbi-value-title">Диагностика с роутера</label>
+				<div class="cbi-value-field">
+					<div style="color:#888; font-size:.92em; margin-bottom:.4em">Проверяет тот же путь, которым идёт трафик устройств: системный DNS (dnsmasq/fake-IP) против DoH и время DNS → TCP → TLS → первый байт до доменов YouTube. Конфиг не меняется.</div>
+					<button class="btn cbi-button" onclick="diagRun('dns')">DNS vs DoH</button>
+					<button class="btn cbi-button" onclick="diagRun('tls')">TLS/HTTP до доменов</button>
+					<button class="btn cbi-button cbi-button-neutral" onclick="diagRun('all')">DNS + TLS</button>
+					<div id="dev_diag_status" style="white-space:pre-wrap; margin-top:.4em">—</div>
+					<textarea id="dev_diag_out" readonly="readonly" wrap="off" style="width:100%; height:180px; font-family:monospace; white-space:pre; padding:.5em; margin-top:.4em"></textarea>
+					<details style="margin-top:.5em">
+						<summary style="cursor:pointer; color:#8ab">Команды для SSH (ручная проверка)</summary>
+						<pre style="white-space:pre-wrap; font-family:monospace; font-size:.88em; line-height:1.45; background:rgba(0,0,0,.18); padding:.5em; margin-top:.35em"># 1. DNS: системный резолвер и DoH
+nslookup www.youtube.com 127.0.0.1
+tspu-test diag dns
+
+# 2. TCP/TLS/HTTP до доменов YouTube (TTFB)
+for h in www.youtube.com ytimg.com redirector.googlevideo.com; do
+  curl -k -sS -o /dev/null -w "$h dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} http=%{http_code}\n" --max-time 10 "https://$h/generate_204"
+done
+
+# 3. Конкретный узел из Подбора
+N=$(grep -v '^#' /usr/share/tspu-test/ttcore/nodes.txt | head -n 1)
+echo "$N"
+nslookup "$N" 127.0.0.1
+
+# 4. Видео-поток: Range 256 КБ с роутера.
+#    Нужна СВЕЖАЯ прямая ссылка videoplayback с mime=video/mp4.
+#    Ссылки с sabr=1 — SABR/UMP: <video src> их не играет (плеер YouTube
+#    качает POST-запросами), а GET Range может дать короткий ответ — это
+#    не зависание и не приговор сети, смотрите GGC-монитор.
+tspu-test video 'https://rr5---sn-XXXX.googlevideo.com/videoplayback?...' 20
+
+# То же вручную: TTFB, Content-Range и реально полученный объём
+curl -k -sS -L -o /dev/null -r 0-262143 -w 'http=%{http_code} ttfb=%{time_starttransfer} tls=%{time_appconnect} bytes=%{size_download}\n' "ВСТАВЬТЕ_ССЫЛКУ"
+
+# 5. GGC-монитор и conntrack
+tspu-test monitor start 30
+tspu-test monitor stop
+conntrack -L -p tcp --dport 443 2>/dev/null | head -n 20
+logread | grep -i -E 'dnsmasq|zapret|nfqws' | tail -n 30</pre>
+						<div style="color:#888; font-size:.88em; margin-top:.3em">Что смотреть: DNS → другой пул сам по себе не подмена (CDN/round-robin); TCP есть, TLS завис — фильтр/стратегия; TLS есть, TTFB растёт — узел/ТСПУ задерживает ответ; видео с Range обрывается на 16–20 КБ — объёмный фильтр; много stall на одном IP — проверяйте варианты 8–11 и GGC-монитор.</div>
+					</details>
+				</div>
+			</div>
+
+			<div class="cbi-value">
+				<label class="cbi-value-title" for="dev_mon_sec">GGC-live-монитор</label>
+				<div class="cbi-value-field">
+					<div style="color:#888; font-size:.92em; margin-bottom:.4em">Смотрит TCP/443 в conntrack: на какие РЕАЛЬНЫЕ IP и семейства узлов идут потоки приложения и где они встают (stall/offload). Конфиг не меняется. На время окна запускается ytsniff для привязки fake-IP → SNI; откройте YouTube на телефоне/ТВ и посмотрите 2–3 видео.</div>
+					<div style="color:#888; font-size:.9em; margin-bottom:.4em; line-height:1.45">
+						<b>Легенда отчёта:</b> <b>healthy</b> — поток получил данные и не встал; <b>stalling</b> — был stall (поток встал);
+						<b>offload</b> — соединение ушло в hardware offload (байты неполные); <b>active</b> — ещё идёт на момент остановки.
+						<b>fake_only</b> — поток, у которого виден только fake-IP (реальный IP ещё не появился); такие адреса НЕ попадают в real_ips.
+						<b>host=?</b> — нет SNI-привязки (ytsniff не видел поток).<br />
+						<b>Что делать:</b> много <b>stalling</b> на одном IP/узле — проверьте рабочие строки Теста/Подбора на видео и варианты 8–11;
+						много <b>fake_only/?</b> — запустите монитор при свободном ytsniff, откройте 2–3 видео и обновите срез;
+						<b>offload</b> — аппаратное ускорение искажает байты, ориентируйтесь на ok/stall. Длинные списки IP в таблице сокращены до 6 адресов (+N).
+					</div>
+					<label style="font-size:.92em; color:#888">Окно, с: </label>
+					<input id="dev_mon_sec" type="text" value="300" style="max-width:90px">
+					<button id="mon_btn_start" class="btn cbi-button cbi-button-positive" onclick="monStart()">Запустить монитор</button>
+					<button id="mon_btn_refresh" class="btn cbi-button" onclick="monRefresh()">Обновить срез</button>
+					<button id="mon_btn_stop" class="btn cbi-button cbi-button-negative" onclick="monStop()" disabled>Остановить и отчёт</button>
+					<button id="mon_btn_clear" class="btn cbi-button cbi-button-neutral" onclick="monClear()">Очистить</button>
+					<div id="dev_mon_status" style="white-space:pre-wrap; margin-top:.4em">—</div>
+					<textarea id="dev_mon_out" readonly="readonly" wrap="off" style="width:100%; height:260px; font-family:monospace; white-space:pre; padding:.5em; margin-top:.4em"></textarea>
 				</div>
 			</div>
 		</div>
@@ -437,6 +602,10 @@
 <script type="text/javascript">
 //<![CDATA[
 (function () {
+	/* CSRF-токен LuCI: изменяющие эндпоинты объявлены post_on и требуют
+	   POST + token. Без него ссылка с чужого сайта могла остановить тест
+	   или снять секцию tspu_test при открытой сессии (аудит 3.2.2). */
+	var TSPU_TOKEN = '<%=token%>';
 	var U_STATUS = '<%=luci.dispatcher.build_url("admin/services/tspu-test/status")%>';
 	var U_START  = '<%=luci.dispatcher.build_url("admin/services/tspu-test/start")%>';
 	var U_STOP   = '<%=luci.dispatcher.build_url("admin/services/tspu-test/stop")%>';
@@ -470,13 +639,15 @@
 	var elGenInput = document.getElementById('tspu_gen_input');
 	var elGenOut = document.getElementById('tspu_gen_out');
 	var elGenOutWrap = document.getElementById('tspu_gen_out_wrap');
+	var elGenVerdictWrap = document.getElementById('tspu_gen_verdict_wrap');
+	var elGenVerdict = document.getElementById('tspu_gen_verdict');
 	var elGenStatus = document.getElementById('tspu_gen_status');
 
 	elDlShort.href = U_DL + '?which=short';
 	elDlFull.href = U_DL + '?which=full';
 
 	function parseStatus(text) {
-		var o = { state: 'none', alive: '0', progress: '', elapsed: '', msg: '', haslog: '0' };
+		var o = { state: 'none', alive: '0', progress: '', elapsed: '', msg: '', haslog: '0', ipv6: '0' };
 		text.split('\n').forEach(function (line) {
 			var m = line.match(/^([a-z_]+)=(.*)$/);
 			if (m) o[m[1]] = m[2];
@@ -520,6 +691,10 @@
 		/* Пустой/битый ответ (сбой сети, обрыв сессии) — ничего не трогаем */
 		if (!text || text.indexOf('state=') < 0) return;
 		var st = parseStatus(text);
+		window.tspuLastStatus = st;
+		/* IPv6-флаг нужен и во время running: applyStatus выходит из
+		   running-ветки, поэтому сохраняем его ДО early-return. */
+		window.tspuHasIPv6 = (st.ipv6 === '1');
 		/* Прогресс в реальном времени (обновление раз в 3 с): state=running
 		   несёт progress=N/M, elapsed, domain — печатаем компактно */
 		if (st.state == 'running' && st.alive == '1') {
@@ -529,6 +704,26 @@
 			if (st.domain && st.domain != '-') parts.push('домен: ' + st.domain);
 			elStatus.textContent = 'Идёт тест — ' + (parts.length ? parts.join(', ') : 'сборка отчёта') + '.';
 			return;
+		}
+		/* 3.2: раньше строка «Идёт тест — 70/70…» оставалась навсегда после
+		   завершения: applyStatus не перезаписывал её для state=done, а
+		   applyLog только разблокировал кнопки. Теперь статус завершения
+		   явный, и он же затирает устаревший «running»-текст. */
+		if (st.state == 'done') {
+			setRunning(false);
+			/* Финальный статус несёт progress=TOTAL/TOTAL. Показываем его,
+			   чтобы не оставалось «68/70» из последнего running-опроса. */
+			if (elStatus.textContent === '' ||
+			    elStatus.textContent.indexOf('Идёт тест') === 0 ||
+			    elStatus.textContent.indexOf('Запускаю тест') === 0) {
+				elStatus.textContent = 'Тест завершён' +
+					(st.progress ? ' — ' + st.progress + ' проверок' : '') +
+					(st.elapsed ? ', ' + st.elapsed + ' с' : '') +
+					'. Отчёт готов — вкладка «Генератор стратегий».';
+			}
+		} else if (st.state == 'stopped') {
+			setRunning(false);
+			if (elStatus.textContent.indexOf('Идёт тест') === 0) elStatus.textContent = 'Тест остановлен.';
 		}
 		if (st.state == 'error') {
 			elStatus.textContent = 'Ошибка: ' + (st.msg || 'см. вывод теста');
@@ -540,20 +735,43 @@
 		/* Версия пакета теперь подставляется при сборке прямо в заголовок
 		   (@APP_VERSION@) и видна сразу при открытии страницы —
 		   прежняя JS-подстановка срабатывала только после первого запуска инструмента */
+		if (curTab === 'gen' && typeof genVerdictRender === 'function')
+			genVerdictRender(elGenInput.value);
 	}
 
 	function xhr(url, cb, errCb) {
 		try {
 			var x = new XMLHttpRequest();
-			/* cache-buster: без него браузер может отдать кэшированный ответ */
-			x.open('GET', url + (url.indexOf('?') >= 0 ? '&' : '?') + '_=' + Date.now(), true);
+			/* POST + token для всех вызовов: изменяющие эндпоинты объявлены
+			   post_on({}) и без этого отвечают 405/403. Для read-only это
+			   безвредно — query-параметры остаются в URL.
+			   cache-buster: без него браузер может отдать кэшированный ответ */
+			x.open('POST', url + (url.indexOf('?') >= 0 ? '&' : '?') + '_=' + Date.now(), true);
+			x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
 			x.onreadystatechange = function () {
 				if (x.readyState === 4) {
 					if (x.status === 200 && cb) cb(x.responseText);
 					else if (errCb) errCb(x.status);
 				}
 			};
-			x.send(null);
+			x.send('token=' + encodeURIComponent(TSPU_TOKEN));
+		} catch (e) { }
+	}
+
+	/* POST form-urlencoded: длинные стратегии и ссылки videoplayback
+	   (URL в GET упирается в лимит uhttpd и содержит &). */
+	function xpost(url, data, cb, errCb) {
+		try {
+			var x = new XMLHttpRequest();
+			x.open('POST', url, true);
+			x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+			x.onreadystatechange = function () {
+				if (x.readyState === 4) {
+					if (x.status === 200 && cb) cb(x.responseText);
+					else if (errCb) errCb(x.status);
+				}
+			};
+			x.send((data ? data + '&' : '') + 'token=' + encodeURIComponent(TSPU_TOKEN));
 		} catch (e) { }
 	}
 
@@ -789,9 +1007,15 @@
 				elStatus.textContent = 'Отчёт ещё не сформирован — запустите тест';
 				return;
 			}
-			/* до «=== конец отчёта ===» включительно; при мульти-домене — от первого ИТОГ до конца отчёта */
+			/* до «=== конец отчёта ===» включительно; при мульти-домене — от первого ИТОГ до конца отчёта.
+			   Маркер конца обязателен: иначе при чтении лога МЕЖДУ «ИТОГ» и «конец отчёта»
+			   в буфер уходил бы незавершённый отчёт (гонка; та же защита, что в tspuGenFetch). */
 			var e = clean.indexOf('=== конец отчёта ===');
-			var end = (e >= 0) ? e + '=== конец отчёта ==='.length : clean.length;
+			if (e < 0 || e < s) {
+				elStatus.textContent = 'Тест ещё завершается (отчёт дописывается) — подождите пару секунд и нажмите снова';
+				return;
+			}
+			var end = e + '=== конец отчёта ==='.length;
 			var block = clean.substring(s, end);
 			var tmp = document.createElement('textarea');
 			tmp.value = block;
@@ -817,7 +1041,11 @@
 				return;
 			}
 			var e = clean.indexOf('=== конец отчёта ===');
-			var end = (e >= 0) ? e + '=== конец отчёта ==='.length : clean.length;
+			if (e < 0 || e < s) {
+				elStatus.textContent = 'Тест ещё завершается (отчёт дописывается) — подождите пару секунд и нажмите снова';
+				return;
+			}
+			var end = e + '=== конец отчёта ==='.length;
 			var block = clean.substring(s, end);
 			var prompt =
 				'Ты — эксперт по сетевым технологиям и обхождению DPI с помощью Zapret2 (nfqws2) на роутерах OpenWrt.\n' +
@@ -844,7 +1072,7 @@
 	var curTab = 'test';
 	window.tspuTab = function (name) {
 		curTab = name;
-		var tabs = ['test', 'gen', 'prod', 'val', 'can', 'sel', 'tra'];
+		var tabs = ['test', 'gen', 'prod', 'val', 'can', 'sel', 'tra', 'dev'];
 		for (var i = 0; i < tabs.length; i++) {
 			var t = (name === tabs[i]);
 			var el = document.getElementById('tspu_tab_' + tabs[i]);
@@ -852,14 +1080,16 @@
 			var btn = document.getElementById('tspu_tab_btn_' + tabs[i]);
 			if (btn) btn.className = t ? 'tspu-active' : '';
 		}
-		if (t === true && name === 'prod') prodRefresh();
-		if (t === true && name === 'val') valRefresh();
-		if (t === true && name === 'can') canRefresh();
+		if (name === 'prod') prodRefresh();
+		if (name === 'val') valRefresh();
+		if (name === 'can') canRefresh();
 		if (name === 'sel') {
 			selRefresh();
 			if (!selTimer) selTimer = setInterval(function () { selRefresh(); }, 5000);
 		} else if (selTimer) { clearInterval(selTimer); selTimer = null; }
 		if (name === 'tra') traPoll(); /* открыть вкладку = показать прогресс/отчёт (переживает обновление страницы) */
+		if (name === 'gen' && typeof genVerdictRefresh === 'function') genVerdictRefresh();
+		if (name === 'dev') { devInit(); monRefresh(); }
 	};
 	document.getElementById('tspu_tab_btn_test').className = 'tspu-active';
 
@@ -884,9 +1114,24 @@
 	var U_YT_CLEAR = '<%=luci.dispatcher.build_url("admin/services/tspu-test/ytclear")%>';
 	var U_YT_APPLY = '<%=luci.dispatcher.build_url("admin/services/tspu-test/ytapply")%>';
 	var U_TRANSPORT = '<%=luci.dispatcher.build_url("admin/services/tspu-test/transport")%>';
+	var U_RRLIST_GET = '<%=luci.dispatcher.build_url("admin/services/tspu-test/rrlistget")%>';
+	var U_RRLIST_SET = '<%=luci.dispatcher.build_url("admin/services/tspu-test/rrlistset")%>';
+	var U_RRLIST_CLEAR = '<%=luci.dispatcher.build_url("admin/services/tspu-test/rrlistclear")%>';
+	var U_SNIPROBE = '<%=luci.dispatcher.build_url("admin/services/tspu-test/sniprobe")%>';
 	var U_YT_REMAP = '<%=luci.dispatcher.build_url("admin/services/tspu-test/ytremap")%>';
 	var U_YT_REMAP_APPLY = '<%=luci.dispatcher.build_url("admin/services/tspu-test/ytremapapply")%>';
 	var U_YT_REMAP_OFF = '<%=luci.dispatcher.build_url("admin/services/tspu-test/ytremapoff")%>';
+	var U_YT_REMAP_CHECK = '<%=luci.dispatcher.build_url("admin/services/tspu-test/ytremapcheck")%>';
+	var U_PROFILE = '<%=luci.dispatcher.build_url("admin/services/tspu-test/profile")%>';
+	var U_PROFILE_SET = '<%=luci.dispatcher.build_url("admin/services/tspu-test/profileset")%>';
+	var U_PROFILE_TEST = '<%=luci.dispatcher.build_url("admin/services/tspu-test/profiletest")%>';
+	var U_VIDEO = '<%=luci.dispatcher.build_url("admin/services/tspu-test/video")%>';
+	var U_DIAG = '<%=luci.dispatcher.build_url("admin/services/tspu-test/diag")%>';
+	var U_MONITOR = '<%=luci.dispatcher.build_url("admin/services/tspu-test/monitor")%>';
+	var U_MONITOR_STATUS = '<%=luci.dispatcher.build_url("admin/services/tspu-test/monitorstatus")%>';
+	var U_MONITOR_REPORT = '<%=luci.dispatcher.build_url("admin/services/tspu-test/monitorreport")%>';
+	var U_DEVICE = '<%=luci.dispatcher.build_url("admin/services/tspu-test/device")%>';
+	var U_DEV_REPORT = '<%=luci.dispatcher.build_url("admin/services/tspu-test/devreport")%>';
 	var U_YT_NODES = '<%=luci.dispatcher.build_url("admin/services/tspu-test/ytnodes")%>';
 	var U_CAN_START = '<%=luci.dispatcher.build_url("admin/services/tspu-test/canarystart")%>';
 	var U_CAN_STOP = '<%=luci.dispatcher.build_url("admin/services/tspu-test/canarystop")%>';
@@ -904,8 +1149,27 @@
 	var elCanL = document.getElementById('can_log');
 	var elCanP = document.getElementById('can_profiles');
 	var elEch = document.getElementById('ech_out');
-	function xget(url, ok, el) {
-		xhr(url, ok, function () { if (el) el.textContent = 'HTTP-ошибка обращения к роутеру (эндпоинт ' + url.split('/').pop() + ')'; });
+	function setRunBtns(prefix, running, extraIds) {
+		var bs = document.getElementById(prefix + '_btn_start');
+		var bp = document.getElementById(prefix + '_btn_stop');
+		var bc = document.getElementById(prefix + '_btn_clear');
+		if (bs) bs.disabled = !!running;
+		if (bc) bc.disabled = !!running;
+		if (bp) bp.disabled = !running;
+		if (extraIds && extraIds.length) {
+			for (var i = 0; i < extraIds.length; i++) {
+				var e = document.getElementById(extraIds[i]);
+				if (e) e.disabled = !!running;
+			}
+		}
+	}
+	function xget(url, ok, el, errHook) {
+		xhr(url, ok, function () {
+			var msg = 'HTTP-ошибка обращения к роутеру (эндпоинт ' + url.split('/').pop() + ')';
+			if (typeof el === 'function') el(msg);
+			else if (el) el.textContent = msg;
+			if (typeof errHook === 'function') errHook();
+		});
 	}
 	function prodHuman(t) {
 		if (!t) return '—';
@@ -923,15 +1187,21 @@
 		return t;
 	}
 	window.prodRefresh = function () {
-		xget(U_PROD_STATUS, function (t) { elProdS.textContent = prodHuman(t); }, elProdS);
+		xget(U_PROD_STATUS, function (t) {
+			elProdS.textContent = prodHuman(t);
+			var st = (t.match(/state=(\w+)/) || [])[1] || '';
+			setRunBtns('prod', st === 'running' || st === 'starting');
+		}, elProdS);
 		xget(U_PROD_LOG, function (t) { elProdL.value = t || ''; elProdL.scrollTop = elProdL.scrollHeight; }, elProdL);
 	};
 	window.prodStart = function () {
 		elProdS.textContent = 'Запускаю пробу...';
-		xget(U_PROD_START + '?domain=' + encodeURIComponent(document.getElementById('prod_domain').value) + '&dur=' + encodeURIComponent(document.getElementById('prod_dur').value), function (t) { elProdS.textContent = t; prodRefresh(); }, elProdS);
+		setRunBtns('prod', true);
+		xget(U_PROD_START + '?domain=' + encodeURIComponent(document.getElementById('prod_domain').value) + '&dur=' + encodeURIComponent(document.getElementById('prod_dur').value), function (t) { elProdS.textContent = t; prodRefresh(); }, elProdS, function () { setRunBtns('prod', false); });
 	};
 	window.prodStop = function () {
-		xget(U_PROD_STOP, function (t) { elProdS.textContent = t; prodRefresh(); }, elProdS);
+		setRunBtns('prod', false);
+		xget(U_PROD_STOP, function (t) { elProdS.textContent = t; prodRefresh(); }, elProdS, function () { setRunBtns('prod', false); });
 	};
 	window.echRun = function () {
 		elEch.textContent = 'Проверяю DNS...';
@@ -948,7 +1218,11 @@
 	}
 	var elValRaw = document.getElementById('val_rawlog');
 	window.valRefresh = function () {
-		xget(U_VAL_STATUS, function (t) { elValS.textContent = valHuman(t); }, elValS);
+		xget(U_VAL_STATUS, function (t) {
+			elValS.textContent = valHuman(t);
+			var alive = (t.match(/alive=(\d+)/) || [])[1] === '1';
+			setRunBtns('val', alive);
+		}, elValS);
 		xget(U_VAL_REPORT, function (t) { elValL.value = t || 'Отчёта ещё нет — запустите проверку.'; }, elValL);
 		xget(U_VAL_LOG, function (t) { elValRaw.value = t || ''; }, elValRaw);
 	};
@@ -957,43 +1231,132 @@
 		if (!txt.replace(/\s/g, '')) { elValS.textContent = 'Вставьте строки стратегии'; return; }
 		elValS.textContent = 'Запускаю валидацию...';
 		elValL.value = 'Проверка идёт - результат появится по завершении...';
-		xget(U_VAL_START + '?domain=' + encodeURIComponent(document.getElementById('val_domain').value) + '&rep=' + encodeURIComponent(document.getElementById('val_rep').value) + '&utls=' + (document.getElementById('val_utls') && document.getElementById('val_utls').checked ? '1' : '0') + '&text=' + encodeURIComponent(txt), function (t) { elValS.textContent = t; valRefresh(); }, elValS);
+		/* Стратегия уходит телом POST: длинная многострочная circular-цепочка
+		   не помещается в URL (лимит uhttpd), а xget слал text= в query. */
+		setRunBtns('val', true);
+		xpost(U_VAL_START,
+			'domain=' + encodeURIComponent(document.getElementById('val_domain').value) +
+			'&rep=' + encodeURIComponent(document.getElementById('val_rep').value) +
+			'&utls=' + (document.getElementById('val_utls') && document.getElementById('val_utls').checked ? '1' : '0') +
+			'&text=' + encodeURIComponent(txt),
+			function (t) { elValS.textContent = t; valRefresh(); }, elValS);
 	};
 	window.valStop = function () {
-		xget(U_VAL_STOP, function (t) { elValS.textContent = t; valRefresh(); }, elValS);
+		setRunBtns('val', false);
+		xget(U_VAL_STOP, function (t) { elValS.textContent = t; valRefresh(); }, elValS, function () { setRunBtns('val', false); });
 	};
 	window.canRefresh = function () {
-		xget(U_CAN_STATUS, function (t) { elCanS.textContent = (t || 'Канарейка не запускалась.').replace(/\n+$/, ''); }, elCanS);
+		xget(U_CAN_STATUS, function (t) {
+			var txt = (t || 'Канарейка не запускалась.').replace(/\n+$/, '');
+			elCanS.textContent = txt;
+			var first = (txt.split('\n')[0] || '');
+			setRunBtns('can', first.indexOf('Канарейка работает') === 0);
+		}, elCanS);
 		xget(U_CAN_LOG, function (t) { elCanL.value = t || ''; elCanL.scrollTop = elCanL.scrollHeight; }, elCanL);
 		xget(U_PROFILES, function (t) { elCanP.value = t || ''; }, elCanP);
 	};
 	window.canStart = function () {
 		elCanS.textContent = 'Запускаю канарейку...';
-		xget(U_CAN_START + '?domain=' + encodeURIComponent(document.getElementById('can_domain').value) + '&iv=' + encodeURIComponent(document.getElementById('can_iv').value), function (t) { elCanS.textContent = t; canRefresh(); }, elCanS);
+		setRunBtns('can', true);
+		xget(U_CAN_START + '?domain=' + encodeURIComponent(document.getElementById('can_domain').value) + '&iv=' + encodeURIComponent(document.getElementById('can_iv').value), function (t) { elCanS.textContent = t; canRefresh(); }, elCanS, function () { setRunBtns('can', false); });
 	};
 	window.canStop = function () {
-		xget(U_CAN_STOP, function (t) { elCanS.textContent = t; canRefresh(); }, elCanS);
+		setRunBtns('can', false);
+		xget(U_CAN_STOP, function (t) { elCanS.textContent = t; canRefresh(); }, elCanS, function () { setRunBtns('can', false); });
 	};
 	window.canClear = function () {
-		xget(U_CAN_CLEAR, function (t) { elCanS.textContent = t; canRefresh(); }, elCanS);
+		setRunBtns('can', false);
+		xget(U_CAN_CLEAR, function (t) { elCanS.textContent = t; canRefresh(); }, elCanS, function () { setRunBtns('can', false); });
 	};
 	var elSelS = document.getElementById('sel_status');
 	var elSelR = document.getElementById('sel_report');
 	var elSelB = document.getElementById('sel_block');
 	var elSelBtn = document.getElementById('sel_btn_start');
+	var elSelStop = document.getElementById('sel_btn_stop');
+	var elSelCd = document.getElementById('sel_countdown');
 	var selTimer = null;
+	var selCdTimer = null;
+	var selDeadline = 0;
+	var selPhase = '';
 	var ytDoneShown = false;
+	var ytErrShown = false;
+	function selFmt(n) {
+		n = Math.max(0, parseInt(n, 10) || 0);
+		var m = Math.floor(n / 60), s = n % 60;
+		return m + ':' + (s < 10 ? '0' : '') + s;
+	}
+	function selCdRender() {
+		if (!selDeadline) return;
+		var left = Math.max(0, Math.round((selDeadline - Date.now()) / 1000));
+		if (left > 0) {
+			elSelCd.textContent = '⏳ ' + (selPhase === 'nodes' ? 'Слушание узлов' : 'Этап 1/2 — слушание') +
+				': осталось ' + selFmt(left) + ' из ' + selFmt(selDeadlineSec) +
+				'. Смотрите YouTube на ПК/телефоне.';
+		} else if (selPhase === 'nodes') {
+			elSelCd.textContent = '✅ Слушание закончено — собираю список узлов...';
+		} else {
+			elSelCd.textContent = '✅ Слушание закончено — идёт этап 2/2: прогон кандидатов (обычно 10–40 мин).';
+		}
+	}
+	var selDeadlineSec = 0;
+	function selCdStart(sec, phase, total) {
+		/* sec — сколько осталось, total — полная длительность слушания:
+		   при синхронизации со статусом после F5 нельзя показывать «из остатка». */
+		selDeadlineSec = parseInt(total, 10) || parseInt(sec, 10) || 180;
+		selPhase = phase || 'auto';
+		selDeadline = Date.now() + (parseInt(sec, 10) || 180) * 1000;
+		if (selCdTimer) clearInterval(selCdTimer);
+		selCdRender();
+		selCdTimer = setInterval(selCdRender, 1000);
+	}
+	function selCdStop(msg) {
+		if (selCdTimer) { clearInterval(selCdTimer); selCdTimer = null; }
+		selDeadline = 0;
+		selPhase = '';
+		elSelCd.textContent = msg || '';
+	}
 	window.selRefresh = function () {
 		xget(U_YT_STATUS, function (t) {
 			var st = (t || '—').replace(/\n+$/, '');
 			elSelS.textContent = st;
-			/* Машина состояний кнопки запуска: во время фаз ЭТАП/Слушаю/Подбор идёт
-			   кнопка неактивна с объясняющей надписью (кейс 27.11: кнопка всегда
-			   зелёная — «не понимаю, что происходит») */
+			/* Машина состояний кнопок: во время фаз ЭТАП/Слушаю/Подбор идёт
+			   запуск неактивен, а «Остановить» — наоборот, активен только тогда
+			   (кейс 27.11 + замечание 3.2.1: кнопка стопа выглядела живой в idle). */
 			var run = st.indexOf('ЭТАП 1/2') === 0 || st.indexOf('ЭТАП 2/2') === 0 ||
-				st.indexOf('Слушаю узлы') === 0 || st.indexOf('Подбор идёт') === 0;
-			elSelBtn.disabled = run;
+				st.indexOf('Слушаю узлы') === 0 || st.indexOf('Слушаю SNI') === 0 ||
+				st.indexOf('Подбор идёт') === 0 || st.indexOf('Подбор запущен') === 0 ||
+				st.indexOf('Уже слушаю') === 0 || st.indexOf('Прогон кандидатов') >= 0 ||
+				st.indexOf('подготовка или финализация') >= 0;
+			setRunBtns('sel', run, ['sel_btn_selftest','sel_btn_nodes','sel_btn_cand']);
 			elSelBtn.textContent = run ? 'Подбор идёт — статус ниже' : 'Запустить подбор';
+			/* Отсчёт синхронизируем с серверным «AGE из SEC»: страницу можно
+			   обновить посреди слушания, таймер восстановится. */
+			var cm = st.match(/(\d+)\s+из\s+(\d+)\s+сек/);
+			if (cm) {
+				var age = parseInt(cm[1], 10) || 0;
+				var total = parseInt(cm[2], 10) || 0;
+				var left = Math.max(0, total - age);
+				var phase = (st.indexOf('ЭТАП 1/2') === 0) ? 'auto' : 'nodes';
+				if (!selCdTimer || selPhase !== phase) {
+					selCdStart(left, phase, total);
+				} else if (Math.abs((selDeadline - Date.now()) / 1000 - left) > 8) {
+					selDeadline = Date.now() + left * 1000;
+					selCdRender();
+				}
+			} else if (st.indexOf('ЭТАП 2/2') === 0 || st.indexOf('Прогон кандидатов') >= 0) {
+				if (selPhase !== 'auto2') {
+					selCdStop();
+					selPhase = 'auto2';
+					elSelCd.textContent = '✅ Слушание закончено — идёт этап 2/2: прогон кандидатов (обычно 10–40 мин).';
+				}
+			} else if (!run) {
+				if (selCdTimer) { clearInterval(selCdTimer); selCdTimer = null; }
+				selDeadline = 0;
+				selPhase = '';
+				if (st.indexOf('Подбор завершён') >= 0) elSelCd.textContent = '✅ Подбор завершён — готовый блок ниже.';
+				else if (st.indexOf('остановлен') >= 0) elSelCd.textContent = '⏹ Остановлено, Zapret2 возвращён.';
+				else elSelCd.textContent = '';
+			}
 			var isDone = st.indexOf('Подбор завершён') >= 0;
 			// отчёт/блок подставляются ОДИН раз при появлении «Подбор завершён» -
 			// результат «Кандидаты из отчёта» не затирается polling'ом
@@ -1002,23 +1365,53 @@
 				xget(U_YT_REPORT, function (r) { elSelR.value = r || ''; }, elSelS);
 				xget(U_YT_BLOCK, function (b) { elSelB.value = b || ''; }, elSelS);
 			}
+			/* Ошибка Подбора: показываем диагностический отчёт (например,
+			   IP-дроп всех узлов), если ttcore его записал. */
+			var isErr = st.indexOf('Подбор завершился ошибкой') === 0 ||
+				st.indexOf('Подбор прерван ошибкой') === 0;
+			if (isErr && !ytErrShown) {
+				ytErrShown = true;
+				xget(U_YT_REPORT, function (r) { elSelR.value = r || ''; }, elSelS);
+			}
 		}, elSelS);
 	};
 	window.selNodes = function () {
+		if (elSelBtn.disabled) return;
 		var sec = (document.getElementById('sel_sec').value || '180').replace(/[^0-9]/g, '') || '180';
+		setRunBtns('sel', true, ['sel_btn_selftest','sel_btn_nodes','sel_btn_cand']);
+		selCdStart(sec, 'nodes');
 		elSelS.textContent = 'Слушаю ' + sec + ' с — смотрите YouTube на ПК/телефоне. Результат (список узлов) появится в этом статусе через ' + sec + ' с — статус обновляется сам.';
-		xget(U_YT_NODES + '?sec=' + encodeURIComponent(sec), function (t) { elSelS.textContent = t; selRefresh(); }, elSelS);
+		xget(U_YT_NODES + '?sec=' + encodeURIComponent(sec), function (t) {
+			if ((t || '').indexOf('state=error') === 0) selCdStop();
+			elSelS.textContent = t;
+			selRefresh();
+		}, elSelS, function () { setRunBtns('sel', false, ['sel_btn_selftest','sel_btn_nodes','sel_btn_cand']); });
 	};
 	window.selStart = function () {
+		if (elSelBtn.disabled) return;
 		ytDoneShown = false;
+		ytErrShown = false;
 		var sec = (document.getElementById('sel_sec').value || '180').replace(/[^0-9]/g, '') || '180';
 		elSelR.value = '';
 		elSelB.value = 'Блок появится по завершении подбора...';
+		setRunBtns('sel', true, ['sel_btn_selftest','sel_btn_nodes','sel_btn_cand']);
+		selCdStart(sec, 'auto');
 		elSelS.textContent = 'Запускаю подбор: слушание ' + sec + ' с (смотрите YouTube!), затем прогоны кандидатов — обычно 10–40 минут. Zapret2 будет выключен до конца. Статус обновляется сам.';
-		xget(U_YT_START + '?sec=' + encodeURIComponent(sec), function (t) { elSelS.textContent = t; selRefresh(); }, elSelS);
+		xget(U_YT_START + '?sec=' + encodeURIComponent(sec), function (t) {
+			if ((t || '').indexOf('state=error') === 0) selCdStop();
+			elSelS.textContent = t;
+			selRefresh();
+		}, elSelS, function () { setRunBtns('sel', false, ['sel_btn_selftest','sel_btn_nodes','sel_btn_cand']); });
 	};
 	window.selStop = function () {
-		xget(U_YT_STOP, function (t) { elSelS.textContent = t; selRefresh(); }, elSelS);
+		if (elSelStop.disabled) return;
+		setRunBtns('sel', false, ['sel_btn_selftest','sel_btn_nodes','sel_btn_cand']);
+		elSelCd.textContent = 'Останавливаю и возвращаю Zapret2...';
+		xget(U_YT_STOP, function (t) {
+			elSelS.textContent = t;
+			selCdStop('⏹ Остановлено, Zapret2 возвращён.');
+			selRefresh();
+		}, elSelS, function () { setRunBtns('sel', false, ['sel_btn_selftest','sel_btn_nodes','sel_btn_cand']); });
 	};
 	window.selSelftest = function () {
 		xget(U_YT_SELFTEST, function (t) { elSelR.value = t || '(пусто)'; elSelR.scrollTop = 0; }, elSelS);
@@ -1027,13 +1420,17 @@
 		xget(U_YT_CAND, function (t) { elSelR.value = t || '(пусто)'; elSelR.scrollTop = 0; }, elSelS);
 	};
 	window.selClear = function () {
-		xget(U_YT_CLEAR, function (t) { elSelS.textContent = t; selRefresh(); }, elSelS);
+		setRunBtns('sel', false, ['sel_btn_selftest','sel_btn_nodes','sel_btn_cand']);
+		xget(U_YT_CLEAR, function (t) { elSelS.textContent = t; selRefresh(); }, elSelS, function () { setRunBtns('sel', false, ['sel_btn_selftest','sel_btn_nodes','sel_btn_cand']); });
 	};
 	window.selApply = function () {
 		if (!elSelB.value || elSelB.value.indexOf('появится по завершении') === 0) {
 			elSelS.textContent = 'Блока ещё нет — запустите Подбор и дождитесь «Подбор завершён», затем применяйте.';
 			return;
 		}
+		var zeroPhase = /--lua-desync=(wssize|wsize|syndata|oob|synack)([: \t]|$)/.test(elSelB.value);
+		if (zeroPhase && !window.confirm('ВНИМАНИЕ: в блоке есть техника нулевой фазы (wssize/wsize/syndata/oob/synack).\n\nL7 для неё НЕ задаётся: секция со списком youtube действует на ВЕСЬ TCP 443 этих доменов, включая приложения.\n\nЭто может быть нужно для окна SYN, но для приложений/TV надёжнее варианты 8–11 из Генератора.\n\nПродолжить?')) return;
+		if (window.tspuHasIPv6 && !window.confirm('ВНИМАНИЕ: в системе есть рабочий IPv6, а блок применяется с фильтром L3 = IPv4 (как в Подборе).\nIPv6-трафик пойдёт мимо секции tspu_test.\n\nПродолжить?')) return;
 		elSelS.textContent = 'Применяю блок в Zapret2 (секция tspu_test, список youtube)...';
 		xget(U_YT_APPLY, function (t) { elSelR.value = t || '(пусто)'; elSelR.scrollTop = 0; selRefresh(); }, elSelS);
 	};
@@ -1072,7 +1469,7 @@
 		traLock(false);
 		if (head.indexOf('state=done') === 0 || head.indexOf('state=idle') === 0) {
 			traShow(body || '(пусто)');
-			elTraS.textContent = (head.indexOf('state=idle') === 0) ? '—' : 'Готово — вердикт в конце отчёта (класс sni/freeze/ipdrop).';
+			elTraS.textContent = (head.indexOf('state=idle') === 0) ? '—' : 'Готово — смотрите, какие IP закрыты и что делать. ipdrop относится только к перечисленным адресам; узлы SNI-класса обходятся nfqws2.';
 		} else {
 			traShow(s);
 			elTraS.textContent = 'Готово.';
@@ -1088,7 +1485,9 @@
 		if (traBusy) return;
 		traLock(true);
 		elTraS.textContent = 'Запускаю проверку транспорта (фоном)...';
-		xget(U_TRANSPORT + '?act=start', function (t) { traHandle(t); }, function (st) {
+		var ns = document.getElementById('tra_nostop');
+		var q = '?act=start' + (ns && ns.checked ? '&nostop=1' : '');
+		xget(U_TRANSPORT + q, function (t) { traHandle(t); }, function (st) {
 			traLock(false);
 			elTraS.textContent = 'Не удалось обратиться к роутеру (HTTP ' + st + ').';
 		});
@@ -1099,9 +1498,14 @@
 		elTraS.textContent = 'Генерирую ремап из узлов Подбора (uci/dnsmasq пока не тронуты)...';
 		xget(U_YT_REMAP, function (t) {
 			traLock(false);
-			elTraO.value = t || '(пусто)';
+			var s = t || '';
+			elTraO.value = s || '(пусто)';
 			elTraO.scrollTop = 0;
-			elTraS.textContent = 'Готово — превью показано; применяйте кнопкой «Применить ремап».';
+			if (/Нет узлов|Живых узлов для ремапа не нашлось/.test(s)) {
+				elTraS.textContent = 'Ремап не сгенерирован — причина в выводе (нет узлов или все IP не отвечают; при ipdrop нужен WARP).';
+			} else {
+				elTraS.textContent = 'Превью готово; uci/dnsmasq не тронуты. Применяйте кнопкой «Применить ремап», затем «Проверить ремап».';
+			}
 		}, function (st) {
 			traLock(false);
 			elTraS.textContent = 'Не удалось обратиться к роутеру (HTTP ' + st + ').';
@@ -1114,13 +1518,50 @@
 		elTraS.textContent = 'Применяю ремап (uci + перезапуск dnsmasq, ~2 с)...';
 		xget(U_YT_REMAP_APPLY, function (t) {
 			traLock(false);
-			elTraO.value = t || '(пусто)';
+			var s = t || '';
+			elTraO.value = s || '(пусто)';
 			elTraO.scrollTop = 0;
-			elTraS.textContent = 'Готово — проверьте видео; снять: «Снять ремап».';
+			var n = (s.match(/(\d+)\s+записей/) || [])[1] || '';
+			if (/ВНИМАНИЕ/.test(s)) elTraS.textContent = 'Ремап записан, но есть предупреждение — смотрите вывод (DNS-проверка или внешний DNS).';
+			else elTraS.textContent = 'Ремап применён' + (n ? ' — ' + n + ' записей в uci' : '') + '; проверьте видео. Снять: «Снять ремап».';
 		}, function (st) {
 			traLock(false);
 			elTraS.textContent = 'Не удалось обратиться к роутеру (HTTP ' + st + ').';
 		});
+	};
+	window.sniProbe = function () {
+		var ip = (document.getElementById('sni_probe_ip').value || '').trim();
+		var dom = (document.getElementById('sni_probe_dom').value || '').trim() || 'www.youtube.com';
+		var st = document.getElementById('sni_probe_status');
+		var out = document.getElementById('sni_probe_out');
+		if (!/^\d+\.\d+\.\d+\.\d+$/.test(ip)) { st.textContent = 'Введите IPv4 адрес, например 74.125.99.66'; return; }
+		st.textContent = 'Проверяю...';
+		out.value = '';
+		xpost(U_SNIPROBE, 'ip=' + encodeURIComponent(ip) + '&domain=' + encodeURIComponent(dom), function (t) {
+			out.value = t || '';
+			var m = (t || '').match(/state=ok class=(\w+)/);
+			st.textContent = m ? ('Класс: ' + m[1]) : ('Результат: ' + ((t || '').split('\n')[0] || 'нет ответа'));
+		});
+	};
+	window.rrShow = function () {
+		xget(U_RRLIST_GET, function (t) {
+			var lines = (t || '').split('\n').filter(function (l) { return l && l !== '(пусто)'; });
+			var el = document.getElementById('rr_targets_count');
+			if (el) el.textContent = 'Ручных узлов: ' + lines.length;
+			var ta = document.getElementById('rr_targets_input');
+			if (ta && lines.length) ta.value = lines.join('\n');
+		});
+	};
+	window.rrAdd = function () {
+		var ta = document.getElementById('rr_targets_input');
+		if (!ta || !ta.value.trim()) { rrShow(); return; }
+		xpost(U_RRLIST_SET, 'text=' + encodeURIComponent(ta.value), function (t) {
+			ta.value = '';
+			rrShow();
+		});
+	};
+	window.rrClear = function () {
+		xpost(U_RRLIST_CLEAR, '', function () { rrShow(); });
 	};
 	window.traRemapOff = function () {
 		if (traBusy) return;
@@ -1128,19 +1569,335 @@
 		elTraS.textContent = 'Снимаю ремап (uci del_list всех экземпляров)...';
 		xget(U_YT_REMAP_OFF, function (t) {
 			traLock(false);
-			elTraO.value = t || '(пусто)';
+			var s = t || '';
+			elTraO.value = s || '(пусто)';
 			elTraO.scrollTop = 0;
-			elTraS.textContent = 'Готово — DNS снова ротирует узлы свободно.';
+			elTraS.textContent = /не установлен/.test(s) ? 'Ремап и так не был применён (uci пуст).' : 'Ремап снят — DNS снова ротирует узлы свободно.';
 		}, function (st) {
 			traLock(false);
 			elTraS.textContent = 'Не удалось обратиться к роутеру (HTTP ' + st + ').';
 		});
 	};
+	window.traRemapCheck = function () {
+		if (traBusy) return;
+		traLock(true);
+		elTraS.textContent = 'Проверяю закреплённые IP по TCP 443 (напрямую на IP, мимо DNS-ремапа)...';
+		xget(U_YT_REMAP_CHECK, function (t) {
+			traLock(false);
+			elTraO.value = t || '(пусто)';
+			elTraO.scrollTop = 0;
+			var s = t || '';
+			var uc = (s.match(/uci=(\d+)/) || [])[1] || '';
+			if (s.indexOf('state=ok') >= 0) elTraS.textContent = 'Ремап применён и живой' + (uc ? ' (' + uc + ' записей в uci)' : '') + ' — все закреплённые IP отвечают по TCP 443.';
+			else if (s.indexOf('state=warn') >= 0) elTraS.textContent = 'Ремап применён, но часть IP мертва (state=warn): снимите ремап и сгенерируйте заново.';
+			else if (s.indexOf('state=dead') >= 0) elTraS.textContent = s.indexOf('uci пуст') >= 0 ? 'Книга ремапа есть, но в uci записей нет — ремап НЕ применён. Нажмите «Применить ремап».' : 'Ремап не установлен или все IP мертвы — смотрите вывод.';
+			else elTraS.textContent = 'Проверка выполнена — смотрите вывод.';
+		}, function (st) {
+			traLock(false);
+			elTraS.textContent = 'Не удалось обратиться к роутеру (HTTP ' + st + ').';
+		});
+	};
+
+	/* ================= Устройства (3.2) ================= */
+	var devLoaded = false;
+	var devMonTimer = null;
+	function devEl(id) { return document.getElementById(id); }
+
+	window.devInit = function () {
+		var dl = devEl('dev_link');
+		if (dl) {
+			dl.href = U_DEVICE;
+			var abs = U_DEVICE;
+			try { abs = new URL(U_DEVICE, window.location.href).href; } catch (e) { }
+			var du = devEl('dev_link_url');
+			if (du) du.textContent = abs;
+		}
+		if (devLoaded) return;
+		devLoaded = true;
+		xget(U_PROFILE, function (t) {
+			var m = (t || '').match(/profile=([a-z]+)/);
+			var sel = devEl('dev_profile');
+			if (m && sel) sel.value = m[1];
+			/* Сырые строки profile=/hello=/label= не показываем: они
+			   дублируют выбор в списке и выглядят как «неизменяемый» шум. */
+		}, devEl('dev_profile_status'));
+	};
+
+	window.diagRun = function (act) {
+		var ds = devEl('dev_diag_status');
+		var dout = devEl('dev_diag_out');
+		if (!ds || !dout) return;
+		if (window._diagTimer) { clearInterval(window._diagTimer); window._diagTimer = null; }
+		ds.textContent = act === 'dns' ? 'Сравниваю системный DNS и DoH (5–20 с)...' :
+			act === 'tls' ? 'Измеряю DNS → TCP → TLS → TTFB (до 30 с)...' :
+			'Выполняю DNS + TLS диагностику (до 40 с)...';
+		dout.value = '';
+		function diagShow(t) {
+			var s = t || '';
+			dout.value = s || '(пусто)';
+			if (/^state=error/m.test(s)) {
+				var em = s.match(/^msg=(.+)$/m);
+				ds.textContent = 'Ошибка диагностики: ' + (em ? em[1] : 'смотрите вывод ниже.');
+				return;
+			}
+			if (/^state=idle/m.test(s)) {
+				ds.textContent = 'Диагностика не запускалась — нажмите кнопку выше.';
+				return;
+			}
+			/* В режиме «DNS + TLS» в ответе две строки state=: итог должен
+			   учитывать ЛЮБОЕ предупреждение, а не только первое (DNS). */
+			var hasWarn = /state=warn/.test(s);
+			var hasOk = /state=ok/.test(s);
+			ds.textContent = hasWarn ? 'Готово, есть предупреждения — смотрите отчёт.' :
+				hasOk ? 'Готово: отклонений не видно.' :
+				'Готово — смотрите отчёт.';
+		}
+		function diagPoll() {
+			xget(U_DIAG + '?mode=status', function (t) {
+				var first = (t || '').split('\n')[0] || '';
+				if (first.indexOf('state=running') === 0) {
+					var el = (first.match(/elapsed=(\d+)/) || [])[1] || '0';
+					ds.textContent = 'Диагностика идёт: прошло ' + el + ' с...';
+					return;
+				}
+				if (window._diagTimer) { clearInterval(window._diagTimer); window._diagTimer = null; }
+				diagShow(t);
+			}, function (code) {
+				if (window._diagTimer) { clearInterval(window._diagTimer); window._diagTimer = null; }
+				ds.textContent = 'Не удалось выполнить (HTTP ' + code + ').';
+			});
+		}
+		xget(U_DIAG + '?act=' + encodeURIComponent(act) + '&mode=start', function (t) {
+			var s = (t || '').replace(/\n+$/, '');
+			if (s.indexOf('state=error') === 0) {
+				ds.textContent = s.replace(/^state=error\s*/, 'Ошибка: ');
+				return;
+			}
+			/* state=started fast=1: процесс успел завершиться до проверки PID,
+			   вывод уже готов. Это не ошибка запуска — сразу забираем его. */
+			if (s.indexOf('state=started') === 0 && /\bfast=1\b/.test(s)) {
+				ds.textContent = 'Диагностика завершилась сразу — читаю результат...';
+			}
+			window._diagTimer = setInterval(diagPoll, 1200);
+			diagPoll();
+		}, function (code) {
+			ds.textContent = 'Не удалось запустить (HTTP ' + code + ').';
+		});
+	};
+
+	window.devShowReport = function () {
+		var out = devEl('dev_phone_out');
+		if (!out) return;
+		out.style.display = 'block';
+		out.value = 'Загружаю отчёт с роутера...';
+		xget(U_DEV_REPORT, function (t) {
+			out.value = t || '(пусто)';
+			out.scrollTop = 0;
+		}, function (msg) {
+			out.value = msg;
+		});
+	};
+
+	window.profileSave = function () {
+		var sel = devEl('dev_profile');
+		var st = devEl('dev_profile_status');
+		if (!sel || !st) return;
+		st.textContent = 'Сохраняю профиль...';
+		xget(U_PROFILE_SET + '?name=' + encodeURIComponent(sel.value), function (t) {
+			var s = t || '';
+			if (s.indexOf('state=ok') === 0) {
+				st.textContent = 'Профиль сохранён. Применится к следующей проверке в «Валидаторе» (UTLS_HELLO).';
+				return;
+			}
+			var em = s.match(/^msg=(.+)$/m);
+			st.textContent = 'Не удалось сохранить профиль' + (em ? ': ' + em[1] : '.');
+		}, st);
+	};
+
+	window.profileTest = function () {
+		var st = devEl('dev_profile_status');
+		var sel = devEl('dev_profile');
+		if (!st || !sel) return;
+		st.textContent = 'Сохраняю выбранный отпечаток и проверяю handshake (utlscurl → www.youtube.com)...';
+		xget(U_PROFILE_SET + '?name=' + encodeURIComponent(sel.value), function () {
+			xget(U_PROFILE_TEST + '?domain=www.youtube.com', function (t) {
+				var s = t || '';
+				var http = (s.match(/(?:^|\s)http=(\d+)/) || [])[1] || '?';
+				var conn = (s.match(/(?:^|\s)connect=([0-9.]+)s/) || [])[1] || '?';
+				var tls = (s.match(/(?:^|\s)tls=([0-9.]+)s/) || [])[1] || '?';
+				/* state=ok может быть не первой строкой: CLI печатает
+				   префикс «Профиль: …» перед строкой state=. */
+				if (/(?:^|\n)[ \t]*state=ok/.test(s)) {
+					st.textContent = 'Handshake прошёл: HTTP ' + http + ', connect ' + conn + ' с, TLS ' + tls +
+						' с. Отпечаток применён в utlscurl.';
+					return;
+				}
+				var msg = (s.match(/^msg=(.+)$/m) || [])[1];
+				var human = s.split('\n').filter(function (l) {
+					return l && !/^(profile|hello|label|state|msg)=/.test(l) && !/^Профиль:/.test(l);
+				}).join('\n');
+				/* HTTP 2xx/3xx/4xx уже доказывает завершённый TLS. Не пишем
+				   «Handshake не завершился (HTTP 204)» — это противоречие. */
+				if (/^\d+$/.test(http) && http !== '000') {
+					st.textContent = 'TLS-соединение установлено (HTTP ' + http + '), но проверка завершилась с ошибкой' +
+						(msg ? ': ' + msg : '.') + (human ? '\n' + human : '');
+					return;
+				}
+				st.textContent = 'Handshake не завершился' +
+					(msg ? ': ' + msg : ' (HTTP ' + http + '): узел/стратегия не пропустили TLS.') +
+					(human ? '\n' + human : '');
+			}, st);
+		}, st);
+	};
+
+	window.videoProbe = function () {
+		var u = (devEl('dev_video_url').value || '').trim();
+		var st = devEl('dev_video_status');
+		var out = devEl('dev_video_out');
+		if (!/^https?:\/\//i.test(u)) {
+			st.textContent = 'Вставьте полную ссылку https://…videoplayback?… из F12 → Network → Copy link address (без кавычек).';
+			return;
+		}
+		if (window._vidTimer) { clearInterval(window._vidTimer); window._vidTimer = null; }
+		function vidShow(t) {
+			var s = t || '';
+			out.value = s || '(пусто)';
+			if (/^state=error/m.test(s)) {
+				var em = s.match(/^msg=(.+)$/m);
+				st.textContent = 'Ошибка: ' + (em ? em[1] : 'смотрите вывод ниже.');
+				return;
+			}
+			if (/^state=idle/m.test(s)) {
+				st.textContent = 'Проба не запускалась — вставьте свежую ссылку и нажмите «Видео-проба».';
+				return;
+			}
+			var m = s.match(/^state=(\w+)/m);
+			var sv = m ? m[1] : '';
+			var vm = s.match(/^verdict=(.+)$/m);
+			if (vm) {
+				/* verdict из curl-пробы уже содержит причину и что делать;
+				   не заменяем его общим «проба не прошла». */
+				st.textContent = vm[1];
+				return;
+			}
+			var sm = s.match(/(?:^|\s)stall=(\d+)/m);
+			var stalled = !!(sm && sm[1] === '1');
+			st.textContent =
+				(sv === 'stall' && stalled) ? 'Поймано зависание/обрыв потока — смотрите вердикт ниже (варианты 8–11 и монитор).' :
+				sv === 'short' ? 'Короткий ответ — это НЕ зависание: для SABR это ожидаемо (плеер качает POST/UMP), для прямой ссылки — она не дала медиапоток.' :
+				sv === 'empty' ? 'Ответ не начался/пустой — проверьте свежесть ссылки и узел; это не вывод о зависании.' :
+				sv === 'inconclusive' ? 'Проба неубедительна: Range проигнорирован или это SABR/UMP. Это не зависание — смотрите вердикт ниже.' :
+				sv === 'ok' ? 'Поток идёт устойчиво — зависаний не поймано (смотрите TTFB и goodput ниже).' :
+				sv === 'slow' ? 'Поток медленный — смотрите TTFB и скорость ниже.' :
+				'Проба не прошла — вердикт ниже.';
+		}
+		function vidPoll() {
+			xget(U_VIDEO + '?mode=status', function (t) {
+				var first = (t || '').split('\n')[0] || '';
+				if (first.indexOf('state=running') === 0) {
+					var el = (first.match(/elapsed=(\d+)/) || [])[1] || '0';
+					out.value = 'Проба идёт: прошло ' + el + ' с (Range 256 КБ)...';
+					st.textContent = 'Запрашиваю диапазон 256 КБ реального потока (до ' + devEl('dev_video_sec').value + ' с)...';
+					return;
+				}
+				if (window._vidTimer) { clearInterval(window._vidTimer); window._vidTimer = null; }
+				vidShow(t);
+			}, function (code) {
+				if (window._vidTimer) { clearInterval(window._vidTimer); window._vidTimer = null; }
+				st.textContent = 'Не удалось получить результат (HTTP ' + code + ').';
+			});
+		}
+		st.textContent = 'Запускаю фоновую пробу диапазона 256 КБ (до ' + devEl('dev_video_sec').value + ' с)...';
+		out.value = 'Проба идёт — curl качает диапазон videoplayback (TTFB, goodput, Content-Range)...';
+		xpost(U_VIDEO, 'url=' + encodeURIComponent(u) + '&sec=' + encodeURIComponent(devEl('dev_video_sec').value) + '&mode=start', function (t) {
+			var s = (t || '').replace(/\n+$/, '');
+			if (s.indexOf('state=error') === 0) {
+				st.textContent = s.replace(/^state=error\s*/, 'Ошибка: ');
+				return;
+			}
+			/* fast=1 — ссылка битая/истёкшая или узел ответил мгновенно:
+			   вывод уже готов, «Проба идёт…» показывать не нужно. */
+			if (/\bfast=1\b/.test(s)) st.textContent = 'Проба завершилась сразу — читаю результат...';
+			window._vidTimer = setInterval(vidPoll, 1000);
+			vidPoll();
+		}, function (s) { st.textContent = 'HTTP-ошибка ' + s + ' — возможно, ссылка слишком длинная; попробуйте ещё раз.'; });
+	};
+
+	function monHandle(t) {
+		var st = devEl('dev_mon_status');
+		var out = devEl('dev_mon_out');
+		if (!st || !out) return;
+		out.value = t || '';
+		var head = (t || '').split('\n')[0] || '';
+		var smp = (head.match(/samples=(\d+)/) || [])[1];
+		var sm = (smp !== undefined) ? (', сэмплов ' + smp) : '';
+		if (head.indexOf('state=running') === 0) {
+			var el = (head.match(/elapsed=(\d+)/) || [])[1] || '0';
+			var sc = (head.match(/sec=(\d+)/) || [])[1] || '?';
+			st.textContent = 'Монитор работает: прошло ' + el + ' с из ' + sc + ' с' + sm + '. Откройте YouTube на телефоне/ТВ (2–3 видео), затем «Обновить срез» или «Остановить и отчёт».';
+			if (!devMonTimer) devMonTimer = setInterval(function () { window.monRefresh(); }, 4000);
+			setRunBtns('mon', true, ['mon_btn_refresh']);
+			return;
+		}
+		if (devMonTimer) { clearInterval(devMonTimer); devMonTimer = null; }
+		setRunBtns('mon', false, ['mon_btn_refresh']);
+		if (head.indexOf('state=done') === 0) {
+			st.textContent = 'Монитор завершён' + sm + ' — отчёт сформирован и показан ниже. Для нового прогона нажмите «Запустить монитор».';
+		} else if (head.indexOf('state=stopped') === 0) {
+			var msg = (head.match(/msg=([^\n]+)/) || [])[1] || '';
+			st.textContent = 'Монитор остановлен' + sm + ', но отчёт ещё не сформирован.' + (msg ? ' ' + msg : ' Нажмите «Остановить и отчёт».');
+		} else if (head.indexOf('state=idle') === 0) {
+			st.textContent = 'Монитор не запущен, данных нет. Задайте окно и нажмите «Запустить монитор».';
+		} else if (head.indexOf('state=error') === 0) {
+			var em = (head.match(/msg=([^\n]+)/) || [])[1] || 'смотрите вывод ниже';
+			st.textContent = 'Ошибка монитора: ' + em;
+		} else {
+			st.textContent = 'Ниже — живой срез TCP/443 и последний отчёт, если он есть.';
+		}
+	}
+	window.monRefresh = function () {
+		xget(U_MONITOR_STATUS, monHandle, devEl('dev_mon_status'));
+	};
+	window.monStart = function () {
+		var sec = (devEl('dev_mon_sec').value || '300').replace(/[^0-9]/g, '') || '300';
+		devEl('dev_mon_status').textContent = 'Запускаю монитор на ' + sec + ' с...';
+		setRunBtns('mon', true, ['mon_btn_refresh']);
+		xget(U_MONITOR + '?act=start&sec=' + encodeURIComponent(sec), function (t) {
+			var s = t || '';
+			if (s.indexOf('state=error') === 0) {
+				devEl('dev_mon_status').textContent = s.replace(/^state=error\s*/, 'Не удалось запустить монитор: ');
+				return;
+			}
+			devEl('dev_mon_status').textContent = s;
+			window.monRefresh();
+		}, devEl('dev_mon_status'), function () { setRunBtns('mon', false, ['mon_btn_refresh']); });
+	};
+	window.monStop = function () {
+		devEl('dev_mon_status').textContent = 'Останавливаю и формирую отчёт...';
+		setRunBtns('mon', false, ['mon_btn_refresh']);
+		xget(U_MONITOR + '?act=stop', function (t) {
+			devEl('dev_mon_out').value = t || '';
+			window.monRefresh();
+		}, devEl('dev_mon_status'), function () { setRunBtns('mon', false, ['mon_btn_refresh']); });
+	};
+	window.monClear = function () {
+		/* После очистки не дергаем monRefresh: он снова заливает в textarea
+		   вывод monitor status (включая живой срез), и «Очистить» визуально
+		   не срабатывает. Гасим таймер и оставляем пустое поле. */
+		if (devMonTimer) { clearInterval(devMonTimer); devMonTimer = null; }
+		setRunBtns('mon', false, ['mon_btn_refresh']);
+		xget(U_MONITOR + '?act=clear', function (t) {
+			devEl('dev_mon_status').textContent = t || 'Данные монитора очищены. Монитор не запущен.';
+			devEl('dev_mon_out').value = '';
+		}, devEl('dev_mon_status'), function () { setRunBtns('mon', false, ['mon_btn_refresh']); });
+	};
 	window.prodClear = function () {
-		xget(U_PRODCLEAR, function (t) { elProdS.textContent = t; prodRefresh(); }, elProdS);
+		setRunBtns('prod', false);
+		xget(U_PRODCLEAR, function (t) { elProdS.textContent = t; prodRefresh(); }, elProdS, function () { setRunBtns('prod', false); });
 	};
 	window.valClear = function () {
-		xget(U_VALCLEAR, function (t) { elValS.textContent = t; valRefresh(); }, elValS);
+		setRunBtns('val', false);
+		xget(U_VALCLEAR, function (t) { elValS.textContent = t; valRefresh(); }, elValS, function () { setRunBtns('val', false); });
 	};
 	setInterval(function () {
 		if (curTab === 'prod') prodRefresh();
@@ -1153,6 +1910,147 @@
 
 	/* ================= Генератор стратегий ================= */
 	function genEscape(s) { return (s || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+	/* ===== Вердикт «сайт / видео / туннель» ДО списка стратегий =====
+	   Генератор обязан предупредить, что при ipdrop/freeze видео не
+	   заработает, даже если сайт открывается. Источники: status
+	   (transport=, val=), отчёт «ТРАНСПОРТ (последняя проверка)» и
+	   при вставке отчёта валидатора — «ИТОГ: стратегия ...». */
+	function genTransportFromText(text) {
+		/* В отчёте теста строка выглядит так:
+		   «ТРАНСПОРТ (последняя проверка): транспортный класс ТСПУ = ipdrop».
+		   Берём класс после «= », иначе первое слово «транспортный» скрывало
+		   ipdrop/freeze и вердикт для видео становился неверным. */
+		var m = (text || '').match(/^ТРАНСПОРТ \(последняя проверка\):\s*(.+?)\s*$/m);
+		if (!m) return '';
+		var s = m[1].replace(/\s+$/, '');
+		var eq = s.lastIndexOf('= ');
+		return eq >= 0 ? s.slice(eq + 2).trim() : s;
+	}
+	function genValFromText(text) {
+		/* Зеркали val_verdict_short() из CLI tspu-test: берём ПОСЛЕДНЮЮ
+		   строку «ИТОГ:» и определяем вердикт по префиксу. Новые формулировки
+		   (ok/flaky/real/error/fail) проверяются первыми, старые
+		   «ИТОГ: стратегия ...» остаются фолбэком для прошлых сборок. */
+		var lines = (text || '').split('\n'), last = '', i;
+		for (i = 0; i < lines.length; i++) {
+			if (/^ИТОГ:/.test(lines[i])) last = lines[i];
+		}
+		if (!last) return '';
+		if (/^ИТОГ: Стратегия полностью подтверждена/.test(last)) return 'ok';
+		if (/^ИТОГ: Стратегия частично подтверждена/.test(last)) return 'flaky';
+		if (/^ИТОГ: Работает в реальном трафике/.test(last)) return 'real';
+		if (/^ИТОГ: Недостаточно данных/.test(last)) return 'error';
+		if (/^ИТОГ: Не подтверждена/.test(last)) return 'fail';
+		if (last.indexOf('проверка не выполнилась') >= 0) return 'error';
+		if (last.indexOf('не выполнилась') >= 0) return 'error';
+		if (last.indexOf('НЕДОСТАТОЧНО ДАННЫХ') >= 0) return 'error';
+		if (last.indexOf('РАБОТАЕТ В РЕАЛЬНОМ ТРАФИКЕ') >= 0) return 'real';
+		if (last.indexOf('НЕ работает') >= 0) return 'fail';
+		if (last.indexOf('нестабильно') >= 0) return 'flaky';
+		if (last.indexOf('работает на вашем') >= 0) return 'ok';
+		return '';
+	}
+	function genValText(v) {
+		if (v === 'ok') return 'работает (TLS-пробы прошли)';
+		if (v === 'flaky') return 'нестабильно (часть попыток проходит)';
+		if (v === 'real') return 'подтверждена в реальном трафике (видео работает, лаборатория не подтвердила)';
+		if (v === 'fail') return 'НЕ работает (ни одна попытка не прошла)';
+		if (v === 'error') return 'не выполнилась (техническая ошибка)';
+		return 'не проверялся';
+	}
+	function genVerdict(raw) {
+		var st = window.tspuLastStatus || {};
+		/* Отчёт, который сейчас генерируется, важнее последнего status:
+		   в нём может быть транспорт/итог другого прогона. status — запасной
+		   источник, когда в отчёте этих строк нет. */
+		var tr = genTransportFromText(raw) || String(st.transport || '').trim();
+		var val = genValFromText(raw) || String(st.val || '').trim();
+		var hasIp = tr.indexOf('ipdrop') >= 0;
+		var hasFz = tr.indexOf('freeze') >= 0;
+		var lines = [];
+		var level = 'warn';
+		var site, video, action;
+		var trTxt = tr ? tr : 'не проверялся — выполните вкладку «Транспорт»';
+		var valTxt = genValText(val) + (val ? '' : ' — проверьте стратегию во вкладке «Валидатор»');
+		lines.push('Транспорт (последняя проверка): ' + trTxt);
+		lines.push('Валидатор (последняя проверка): ' + valTxt);
+		lines.push('');
+		if (val === 'fail') {
+			site = 'с проверенной стратегией НЕ откроется: валидатор — ни одна попытка не прошла.';
+			video = 'НЕ заработает с этой стратегией. Другая строка может открыть сайт — сначала прогоните её через «Валидатор».';
+			if (hasIp) video += ' На IP, закрытых адресно, не поможет и другая строка nfqws2 — нужен туннель.';
+			if (hasFz) video += ' Плюс объёмная заморозка ~16–20 КБ.';
+			action = 'Не применяйте как рабочую. Проверьте другую стратегию; для закрытых по IP узлов включите туннель (WARP/WireGuard).';
+			level = 'bad';
+		} else if (hasIp) {
+			site = 'SNI-фронты (www.youtube.com) могут открыться; часть видео-узлов закрыта по IP.';
+			video = 'НЕ заработает на IP, закрытых адресно: nfqws2 не пробивает IP-дроп. Живые SNI-узлы могут играть.';
+			if (hasFz) video += ' Плюс объёмная заморозка ~16–20 КБ.';
+			action = 'Включите туннель (WARP/WireGuard) на устройстве; nfqws2 оставьте для SNI-фронтов и живых узлов.';
+			level = 'bad';
+		} else if (hasFz) {
+			site = 'откроется при рабочей стратегии.';
+			video = 'будет обрываться после ~16–20 КБ на соединение: это квота, а не SNI. Пакетные стратегии её не снимают.';
+			action = 'Туннель или дробление загрузки на много соединений; проверяйте реальное воспроизведение.';
+			level = 'bad';
+		} else if (val === 'ok') {
+			site = 'откроется: стратегия проходит TLS-пробы.';
+			video = 'может работать — стратегия проходит валидатор, но TLS-проба не доказывает видеопоток. Проверьте воспроизведение.';
+			action = 'Примените стратегию и проверьте видео; если сайт открывается, а видео нет — смотрите «Транспорт» и GGC-монитор.';
+			level = 'ok';
+		} else if (val === 'flaky') {
+			site = 'может открываться нестабильно: часть попыток проходит.';
+			video = 'нестабильно: часть попыток проходит, для видео этого мало. Используйте как ступень circular, но не как единственную строку.';
+			action = 'Добавьте резервные ступени (варианты 4–8) и проверьте видео; при IP-дропе нужен туннель.';
+			level = 'warn';
+		} else if (val === 'error') {
+			site = 'неизвестно: валидатор не выполнился.';
+			video = 'неизвестно. Техническая ошибка валидатора ничего не говорит о видео — повторите проверку.';
+			action = 'Перезапустите «Валидатор» и проверьте воспроизведение; открытие сайта само по себе ничего не доказывает.';
+			level = 'unknown';
+		} else if (tr === 'insufficient' || (!tr && !val)) {
+			site = 'неизвестно: транспорт и валидатор не проверялись.';
+			video = 'неизвестно. Открытие сайта не доказывает работу видео — нужна отдельная проверка.';
+			action = 'Сначала выполните «Транспорт» и «Валидатор», затем проверьте воспроизведение.';
+			level = 'unknown';
+		} else if (tr === 'open') {
+			site = 'откроется: явного IP-дропа на проверенных узлах нет.';
+			video = 'может работать; если транспорт запускался с работающим Zapret2, класс open мог быть искажён — перепроверьте без него.';
+			action = 'Проверьте стратегию валидатором и воспроизведением; при обрывах смотрите «Транспорт».';
+			level = 'warn';
+		} else {
+			site = 'откроется при рабочей стратегии.';
+			video = 'может работать: явного IP-дропа/заморозки не видно, но TLS-проба — не видеопоток. Проверьте воспроизведение.';
+			action = 'Проверьте стратегию валидатором и реальным видео; открытие сайта само по себе ничего не доказывает.';
+			level = 'warn';
+		}
+		lines.push('САЙТ: ' + site);
+		lines.push('ВИДЕО: ' + video);
+		lines.push('ЧТО ДЕЛАТЬ: ' + action);
+		return { lines: lines, level: level, transport: tr, val: val };
+	}
+	function genVerdictColor(level) {
+		if (level === 'bad') return '#ef5350';
+		if (level === 'ok') return '#66bb6a';
+		if (level === 'unknown') return '#9aa4ad';
+		return '#ffb74d';
+	}
+	function genVerdictRender(raw) {
+		if (!elGenVerdict || !elGenVerdictWrap) return;
+		var v = genVerdict(raw || '');
+		elGenVerdict.textContent = v.lines.join('\n');
+		elGenVerdict.style.borderLeftColor = genVerdictColor(v.level);
+		elGenVerdictWrap.style.display = '';
+	}
+	function genVerdictRefresh() {
+		genVerdictRender(elGenInput.value || '');
+		xhr(U_STATUS, function (t) {
+			if (!t || t.indexOf('state=') < 0) return;
+			window.tspuLastStatus = parseStatus(t);
+			genVerdictRender(elGenInput.value || '');
+		});
+	}
 
 	function genParse(text) {
 		/* Возвращает { base, alts, cls, reco, stable, working, baseNum }
@@ -1447,6 +2345,9 @@
 			elGenOut.value = [
 				'=== IPv6: В ОТЧЁТЕ НЕТ ДАННЫХ ===',
 				'',
+				'=== ВЕРДИКТ ДЛЯ ВИДЕО (до стратегий) ==='
+			].concat(genVerdict(raw).lines).concat([
+				'',
 				'Прогон по IPv6 не выполнялся. Возможные причины:',
 				'— тест шёл без галочки «IPv6-проба»;',
 				'— в сети нет IPv6 (нет глобального адреса или маршрута — тест тогда',
@@ -1458,7 +2359,7 @@
 				'1) включите IPv6 на роутере/сети;',
 				'2) прогоните тест с галочкой «IPv6-проба»;',
 				'3) вставьте отчёт с блоком «=== РЕЗУЛЬТАТЫ IPv6 ===» и выберите «Источник: IPv6».'
-			].join('\n');
+			]).join('\n');
 			elGenOutWrap.style.display = '';
 			window.tspuApplyList = [];
 			var aw = document.getElementById('tspu_apply_wrap');
@@ -1477,17 +2378,22 @@
 		if (!parsed.base.length) {
 			if (parsed.flap && (parsed.flap.tls12 || parsed.flap.tls13)) {
 				var tf = ['=== ГОТОВЫЕ СТРАТЕГИИ ДЛЯ ZAPRET2 ===',
-					'Источник данных: ' + (window.tspuGenIpSource === 'ipv6' ? 'IPv6' : 'IPv4') + (hasV6 ? '' : ' (в отчёте нет v6-блока)'),
-					'Домен отчёта: ' + (window.tspuGenDomainUsed || '—'),
-					'Рабочих строк в отчёте нет, но профиль флапающий (данные идут, но не успевают).',
-					'На таком профиле основной — универсальная лестница (проверена целиком на живых профилях):',
-					''];
+					'',
+					'=== ВЕРДИКТ ДЛЯ ВИДЕО (до стратегий) ==='];
+				tf = tf.concat(genVerdict(raw).lines);
+				tf.push('');
+				tf.push('Источник данных: ' + (window.tspuGenIpSource === 'ipv6' ? 'IPv6' : 'IPv4') + (hasV6 ? '' : ' (в отчёте нет v6-блока)'));
+				tf.push('Домен отчёта: ' + (window.tspuGenDomainUsed || '—'));
+				tf.push('Рабочих строк в отчёте нет, но профиль флапающий (данные идут, но не успевают).');
+				tf.push('На таком профиле основной — универсальная лестница (проверена целиком на живых профилях):');
+				tf.push('');
 				tf = tf.concat(communityTemplate());
 				tf.push('');
 				tf.push('— Профиль для шаблона: TCP, порт 443, БЕЗ фильтра L7.');
 				tf.push('— Также попробуйте повторить тест с ожиданием 8 с и повторами 5.');
 				elGenOut.value = tf.join('\n');
 				elGenOutWrap.style.display = '';
+				genVerdictRender(raw);
 				window.tspuApplyList = [{ n: 8, label: 'Универсальная (доза 4)', script: communityTemplate(4).join('\n') }];
 			document.getElementById('tspu_apply_row').innerHTML = '<button class="btn cbi-button cbi-button-apply" onclick="tspuApply(8)">Вариант 8</button>';
 			document.getElementById('tspu_apply_wrap').style.display = '';
@@ -1498,6 +2404,15 @@
 			elGenOutWrap.style.display = 'none';
 			return;
 		}
+
+		var badsumOk = false, tcpMd5Ok = false, cloneOk = false;
+		for (var mn = 1; mn <= 34; mn++) {
+			if (!parsed.working[mn]) continue;
+			if ((mn >= 24 && mn <= 31) || mn === 20 || mn === 21) badsumOk = true;
+			if (mn === 13 || mn === 14 || mn === 15) tcpMd5Ok = true;
+			if (mn === 33) cloneOk = true;
+		}
+		var foolMode = badsumOk ? 'badsum' : (tcpMd5Ok ? 'md5' : 'none');
 
 		/* ---------- сборка четырёх вариантов (формат Zapret2_strategy) ---------- */
 		var baseArgs = parsed.base[0].args;
@@ -1519,26 +2434,24 @@
 		function stripPayload(args) {
 			return args.replace(/^--payload=\S+\s+/, '');
 		}
-		function communityTemplate(dose, nofake) {
-			/* лестница сообщества: подтверждена на флапающих ТСПУ RR 25.12.6 — Gomer, 2026-11-16.
-			   badsum-фейк внутри нарезки, 7 разрезов по границам SNI, payload=all, быстрый circular.
-			   dose — доза badsum (4 канон; 2 — если в Подборе четвёрка мертва при живой двойке);
-			   nofake — без badsum-фейков (ТСПУ распознаёт битые чексуммы): чистая резка data-фазы,
-			   каждый пакет делится на 2 байта + остаток */
+		function communityTemplate(dose, nofake, fool) {
 			var bs = (dose === 2) ? 2 : 4;
+			var fm = fool || 'badsum';
+			var useFake = !nofake && fm !== 'none';
+			var foolOpt = (fm === 'md5') ? ':tcp_md5:' : ':badsum:';
 			var out = ['--out-range=-s34228',
 				'--payload=all',
 				'--in-range=-s5556',
 				'--lua-desync=circular:fails=2:time=60:retrans=2:nld=2:reset',
 				'--in-range=x'];
-			if (!nofake) {
-				out.push('--lua-desync=multisplit:blob=fake_default_tls:badsum:pos=2:nodrop:repeats=' + bs + ':strategy=1');
+			if (useFake) {
+				out.push('--lua-desync=multisplit:blob=fake_default_tls' + foolOpt + 'pos=2:nodrop:repeats=' + bs + ':strategy=1');
 			} else {
 				out.push('--lua-desync=multisplit:pos=2:strategy=1');
 			}
 			out.push('--lua-desync=multisplit:pos=1,sniext+1,host+1,midsld-2,midsld,midsld+2,endhost-1:strategy=1');
-			if (!nofake) {
-				out.push('--lua-desync=multidisorder:blob=fake_default_tls:badsum:pos=2:nodrop:repeats=' + bs + ':strategy=2');
+			if (useFake) {
+				out.push('--lua-desync=multidisorder:blob=fake_default_tls' + foolOpt + 'pos=2:nodrop:repeats=' + bs + ':strategy=2');
 			} else {
 				out.push('--lua-desync=multidisorder:pos=2:strategy=2');
 			}
@@ -1546,6 +2459,32 @@
 			out.push('--lua-desync=multidisorder:pos=1,midsld:seqovl=1:strategy=3');
 			out.push('--lua-desync=multisplit:pos=1,midsld:seqovl=1:strategy=4');
 			return out;
+		}
+		function universalLadder2() {
+			/* Универсальная-2 (community ladder, прислана владельцем 12.2026).
+			   Восемь механизмов в одном circular: fake+multisplit, multidisorder,
+			   hostfakesplit с отрицательным seq и с tcp_md5, fakeddisorder+tcp_md5,
+			   SYN-send с tcp_md5, tcpseg с рандомным ip_id (repeats=20),
+			   fakeddisorder с ip_autottl, fakedsplit с большим tcp_seq.
+			   Переносимость: circular сам ротирует механику после 2 отказов за 60 с,
+			   поэтому на разных ТСПУ срабатывает хотя бы одна ступень; диапазоны
+			   -s34228/-s5556 не трогают мелкие ответы и служебный трафик. */
+			return [
+				'--out-range=-s34228',
+				'--in-range=-s5556 --lua-desync=circular:fails=2:time=60:retrans=3:nld=2:reset',
+				'--in-range=x',
+				'--payload=tls_client_hello',
+				'--lua-desync=fake:blob=fake_default_tls:tcp_flags_set=SYN:tls_mod=rnd,dupsid,padencap:repeats=1:strategy=1',
+				'--lua-desync=multisplit:pos=1,midsld:strategy=1',
+				'--lua-desync=multidisorder:pos=midsld:strategy=2',
+				'--lua-desync=hostfakesplit:disorder_after:midhost=midsld:tcp_seq=-3000:repeats=1:strategy=3',
+				'--lua-desync=hostfakesplit:disorder_after:tcp_md5:repeats=1:strategy=4',
+				'--lua-desync=fakeddisorder:pos=midsld:tcp_md5:repeats=1:strategy=5',
+				'--payload=empty --out-range=<s1 --lua-desync=send:tcp_md5:strategy=5',
+				'--payload=tls_client_hello --out-range=-s34228 --lua-desync=tcpseg:pos=0,midsld:ip_id=rnd:repeats=20:strategy=6',
+				'--lua-desync=fakeddisorder:pos=midsld:ip_autottl=-4,3-20:repeats=1:strategy=7',
+				'--lua-desync=fakedsplit:pos=midsld:tcp_seq=1000000:strategy=8'
+			];
 		}
 		function doseCurveFromSel() {
 			/* дозовая кривая badsum из отчёта Подбора (textarea sel_report): кандидаты с
@@ -1777,6 +2716,10 @@
 		/* ---------- вывод ---------- */
 		var o = [];
 		o.push('=== ГОТОВЫЕ СТРАТЕГИИ ДЛЯ ZAPRET2 ===');
+		o.push('');
+		o.push('=== ВЕРДИКТ ДЛЯ ВИДЕО (до стратегий) ===');
+		o = o.concat(genVerdict(raw).lines);
+		o.push('');
 		o.push('Источник данных: ' + (window.tspuGenIpSource === 'ipv6' ? 'IPv6' : 'IPv4') +
 			(hasV6 ? '' : ' (в отчёте нет v6-блока)'));
 		o.push('Домен отчёта: ' + (window.tspuGenDomainUsed || '—'));
@@ -1814,54 +2757,55 @@
 		o.push('');
 		o.push('2. Усиление стабильности (если минимальная иногда сбоит):');
 		if (v2) o = o.concat(v2); else o.push(v2note);
-		if (v2note && v2) o.push('   (' + v2note + ')');
 		o.push('');
 		o.push('3. Оптимальная с фейком (устойчивее к обновлениям ТСПУ):');
 		if (v3) o = o.concat(v3); else o.push(v3note);
-		if (v3note && v3) o.push('   (' + v3note + ')');
 		o.push('');
 		o.push('4. Лестница-страховка (сама повышает ступень при блокировках и возвращается):');
 		if (v4) o = o.concat(v4); else o.push(v4note);
-		if (v4note && v4) o.push('   (' + v4note + ')');
 		o.push('');
 		o.push('5. Дробилка (адаптируется под ваш отчёт — ваши строки в рамке двухсторонней дробилки):');
 		if (v5) o = o.concat(v5); else o.push(v5note);
-		if (v5note && v5) o.push('   (' + v5note + ')');
 		o.push('');
 		if (v7) {
 			o.push('');
 			o.push('6. Дробилка-Лайт (сниженная доза шума — против сигнатуры, для слабых роутеров):');
 			o = o.concat(v7);
-			o.push('   (' + v7note + ')');
 		}
 		if (v8) {
 			o.push('');
 			o.push('7. Ротор (анти-адаптив) — против накопления сигнатуры адаптивным ТСПУ:');
 			o = o.concat(v8);
-			o.push('   (' + v8note + ')');
 		}
 		/* --- Универсальное семейство (в конце): доза по вашему Подбору --- */
 		var dc = doseCurveFromSel();
 		var d2Prim = !!(dc && dc.d4 && dc.d2 && dc.d4.ok === 0 && dc.d2.ok > 0);
 		o.push('');
-		o.push('8. Универсальная (канон, доза badsum 4):');
-		o = o.concat(communityTemplate(4));
-		o.push('   (профиль: TCP, порт 443, список youtube; payload=all шумит на КАЖДОМ пакете —');
-		o.push('    хендшейк И data-фазу, где ТСПУ классифицирует длинные стримы приложений;');
-		o.push('    badsum-примеси сбивают классификацию, 7 разрезов бьют ресборку,');
-		o.push('    circular восстанавливается за 60 с; при многоузловости — nld=3 в строке circular)');
-		if (d2Prim) o.push('   (ВНИМАНИЕ: в вашем Подборе доза 4 мертва (' + dc.d4.ok + '/' + dc.d4.tot + '), доза 2 жива (' + dc.d2.ok + '/' + dc.d2.tot + ') — основной для вас Вариант 9)');
+		o.push('8. Универсальная (доза 4, fool=' + foolMode + '):');
+		o = o.concat(communityTemplate(4, foolMode === 'none', foolMode));
 		o.push('');
-		if (d2Prim) o.push('9. Универсальная (доза badsum 2) — ОСНОВНАЯ по вашему Подбору (доза 4 не прошла):');
-		else o.push('9. Универсальная (доза badsum 2 — запасная, если четвёрку ТСПУ детектит):');
-		o = o.concat(communityTemplate(2));
-		o.push('   (то же семейство, но repeats=2: доза badsum — тюнинг-параметр, у Вадима/СПб');
-		o.push('    четвёрка 0/15 при живой двойке 5/15; измеряется кандидатами 8/9 Подбора)');
+		if (d2Prim) o.push('9. Универсальная (доза 2, fool=' + foolMode + ') — ОСНОВНАЯ по вашему Подбору (доза 4 не прошла):');
+		else o.push('9. Универсальная (доза 2, fool=' + foolMode + ' — запасная, если четвёрку ТСПУ детектит):');
+		o = o.concat(communityTemplate(2, foolMode === 'none', foolMode));
 		o.push('');
 		o.push('10. Универсальная без фейков (резка data-фазы, если ТСПУ распознаёт битые чексуммы):');
-		o = o.concat(communityTemplate(0, true));
-		o.push('   (механика не полевая: каждый пакет режется на 2 байта + остаток — фулинг сегментацией');
-		o.push('    без badsum; включайте при признаках адаптации к badsum — канарейка видит деградацию)');
+		o = o.concat(communityTemplate(0, true, 'none'));
+		o.push('');
+		if (!badsumOk && !tcpMd5Ok && !cloneOk) {
+			o.push('');
+			o.push('ВНИМАНИЕ: в отчёте не подтверждены фейковые механизмы (badsum/tcp_md5/clone).');
+			o.push('Универсальные варианты 8–11 могут не работать — используйте вариант 4 (лестница) или 1 (минимальная).');
+		}
+		o.push('11. Универсальная-2 (community ladder: 8 механизмов в одном circular, не зависит от отчёта):');
+		o = o.concat(universalLadder2());
+		o.push('   (почему переносится между ТСПУ: circular меняет ступень после 2 отказов за 60 с,');
+		o.push('    а набор покрывает TLS-фейк, нарезку/перестановку, hostfakesplit с seq/md5,');
+		o.push('    IP-фрагментацию tcpseg и TTL-подмену. Диапазоны -s34228/-s5556 не трогают');
+		o.push('    мелкие ответы; tcp_flags_set=SYN и send по <s1 работают в нулевой фазе.');
+		o.push('    Если ТСПУ ловит tcp_md5/битые пакеты — начните с вариантов 8–10; этот —');
+		o.push('    «последняя миля», когда ни один одиночный механизм не держится.');
+		o.push('    Требование: ваш nfqws2 должен знать hostfakesplit/fakeddisorder/fakedsplit/tcpseg');
+		o.push('    (проверка: nfqws2 --help; неизвестная механика отбросит всю строку — тогда 8–10)');
 		/* Применение в Zapret2: сохранить варианты для кнопок */
 		window.tspuApplyList = [];
 		function pushVar(n, arr, label) { if (arr && arr.length) window.tspuApplyList.push({ n: n, label: label, script: arr.join('\n') }); }
@@ -1872,9 +2816,11 @@
 		pushVar(5, v5, 'Дробилка');
 		pushVar(6, v7, 'Дробилка-Лайт');
 		pushVar(7, v8, 'Ротор (анти-адаптив)');
-		pushVar(8, communityTemplate(4), 'Универсальная (доза 4)');
-		pushVar(9, communityTemplate(2), 'Универсальная (доза 2)');
-		pushVar(10, communityTemplate(0, true), 'Универсальная (без фейков)');
+		var foolNote = badsumOk ? 'badsum подтверждён отчётом' : (tcpMd5Ok ? 'badsum не прошёл, используется tcp_md5' : 'фейки в отчёте не подтверждены');
+		pushVar(8, communityTemplate(4, foolMode === 'none', foolMode), 'Универсальная (доза 4) — ' + foolNote);
+		pushVar(9, communityTemplate(2, foolMode === 'none', foolMode), 'Универсальная (доза 2) — ' + foolNote);
+		pushVar(10, communityTemplate(0, true, 'none'), 'Универсальная без фейков');
+		pushVar(11, universalLadder2(), 'Универсальная-2 (community ladder)');
 		var rowHtml = '';
 		for (var ai = 0; ai < window.tspuApplyList.length; ai++) {
 			var av = window.tspuApplyList[ai];
@@ -1882,10 +2828,14 @@
 		}
 		document.getElementById('tspu_apply_row').innerHTML = rowHtml;
 		document.getElementById('tspu_apply_wrap').style.display = '';
-		/* Списки хостов: заполнить select, авто-выбор по ключевым словам */
+		/* Список хостов: пусто = авто по домену (сервер сам подберёт
+		   youtube/ключевое слово), all/* = весь TCP:443, иначе имя списка. */
 		window.tspuApplyHostlist = function () {
 			var el = document.getElementById('tspu_hl_input');
-			return el ? el.value.replace(/[^A-Za-z0-9_.-]/g, '') : '';
+			if (!el) return { name: '', all: 0 };
+			var raw = (el.value || '').trim();
+			if (raw === 'all' || raw === '*') return { name: '', all: 1 };
+			return { name: raw.replace(/[^A-Za-z0-9_.-]/g, ''), all: 0 };
 		};
 		o.push('');
 		o.push('— Как применить: скопируйте выбранный вариант ЦЕЛИКОМ в поле script');
@@ -1901,9 +2851,11 @@
 		o.push('— В /etc/config/zapret2 секцию ставьте ВЫШЕ широких профилей: nfqws2 работает');
 		o.push('  first-match-wins — первая подошедшая стратегия забирает трафик,');
 		o.push('  профиль-перехватчик выше по списку заглушит новую стратегию.');
-		o.push('— Профиль: TCP, порт 443, IPv4, L7=TLS.');
+		o.push('— Профиль: TCP, порт 443, IPv4, L7=TLS для обычных TLS-стратегий.');
+		o.push('  Для техник нулевой фазы (wssize/wsize/syndata/oob/synack) L7 НЕ задаётся:');
+		o.push('  секция действует на весь TCP 443 выбранных доменов. Для приложений/TV — варианты 8–11.');
 		o.push('— Видео тормозит, а сайт работает? Сначала попробуйте варианты выше — чаще этого достаточно.');
-		o.push('  Если в браузере хорошо, а в ПРИЛОЖЕНИЯХ (Apple/TV) тормозит — берите Универсальные варианты 8–10:');
+		o.push('  Если в браузере хорошо, а в ПРИЛОЖЕНИЯХ (Apple/TV) тормозит — берите Универсальные варианты 8–11:');
 		o.push('  они шумят и на data-фазе (после хендшейка), где адаптивный ТСПУ классифицирует длинные стримы.');
 		o.push('— Только если не помогло: узел googlevideo тестируется ОТДЕЛЬНЫМ прогоном (в поле домена —');
 		o.push('  только имя узла). Узел: F12 → Network → фильтр videoplayback → правый клик по запросу →');
@@ -1920,6 +2872,7 @@
 		o.push('  Первый прогон зелёный, а видео умирает через 5-15 с? Это адаптивный ТСПУ — см. «Проверка адаптивности» в отчёте теста.');
 		elGenOut.value = o.join('\n');
 		elGenOutWrap.style.display = '';
+		genVerdictRender(raw);
 		elGenStatus.textContent = 'Стратегии готовы — скопируйте нужный вариант в Zapret2 (подсказка под полем).';
 	};
 
@@ -1932,8 +2885,9 @@
 				elGenStatus.textContent = 'Отчёт ещё не сформирован — запустите тест на вкладке «Тест»';
 				return;
 			}
-			/* Защита от раннего нажатия: ИТОГ печатается сразу после blockcheck2,
-			   а полный отчёт (с «Рабочими стратегиями») — на несколько секунд позже */
+			/* Защита от раннего нажатия: «ИТОГ» теперь печатается только
+			   после progress=TOTAL/TOTAL, но проверяем и маркер конца отчёта —
+			   на медленном роутере отчёт может дописываться пару секунд. */
 			if (e < 0 || e < s) {
 				elGenStatus.textContent = 'Тест ещё завершается (формируется отчёт) — подождите пару секунд и нажмите снова';
 				return;
@@ -1974,9 +2928,33 @@
 		var v = null;
 		for (var k = 0; k < list.length; k++) if (list[k].n === i) v = list[k];
 		if (!v) { elGenStatus.textContent = 'Вариант ' + i + ' не найден в текущей генерации — нажмите «Сгенерировать стратегии» ещё раз'; return; }
-		if (!window.confirm('Применить вариант ' + v.n + ' («' + v.label + '») в Zapret2?\nСекция tspu_test будет записана в /etc/config/zapret2 (существующая заменяется), создаётся резервная копия, Zapret2 перезапустится.')) return;
+		/* 3.1.1: wssize/wsize/syndata/oob/synack работают в нулевой фазе (SYN),
+		   поэтому filter_l7=tls для них НЕ ставится. Секция со списком хостов
+		   в этом случае действует на ВЕСЬ TCP 443 этих хостов (а без списка —
+		   на весь TCP 443 роутера). Для приложений/TV нужны варианты 8–11:
+		   они шумят и на data-фазе. */
+		var zeroPhase = /--lua-desync=(wssize|wsize|syndata|oob|synack)([: \t]|$)/.test(v.script || '');
+		if (zeroPhase && !window.confirm('ВНИМАНИЕ: в варианте ' + v.n + ' есть техника нулевой фазы (wssize/wsize/syndata/oob/synack).\n\nL7 для неё НЕ задаётся: секция действует на ВЕСЬ TCP 443 (с выбранным списком хостов — на все TLS-соединения этих доменов, без списка — на весь TCP 443 роутера).\n\nДля приложений (YouTube на TV/телефоне) используйте варианты 8–11 — они обрабатывают и data-фазу.\n\nПродолжить?')) return;
+		var applyL3 = window.tspuApplyL3 ? window.tspuApplyL3() : 'ipv4';
+		if (applyL3 === 'ipv4' && window.tspuHasIPv6 && !window.confirm('ВНИМАНИЕ: в системе есть рабочий IPv6, а выбран фильтр L3 = IPv4.\n\nСекция не будет перехватывать IPv6-трафик: часть устройств/приложений может ходить по v6 мимо стратегии.\nВыберите «IPv4+IPv6» (или IPv6), если IPv6 реально используется.\n\nПродолжить с IPv4?')) return;
+		var h = window.tspuApplyHostlist ? window.tspuApplyHostlist() : { name: '', all: 0 };
+		var hlName = h.name;
+		var allowAll = h.all;
+		var hlNote = hlName ? ('\nСписок хостов: ' + hlName + '.') :
+			allowAll ? '\nСписок хостов: ВЕСЬ TCP:443 (вы ввели all) — секция перехватит весь TLS-трафик роутера.' :
+			'\nСписок хостов не задан — сервер подберёт его по домену (для youtube это список youtube). Если подходящего списка нет, применение остановится с объяснением, ничего не перехватив.';
+		/* Один confirm: второй «список хостов не выбран» был рудиментом —
+		   сервер и так умеет авто-подбор по домену. */
+		if (!window.confirm('Применить вариант ' + v.n + ' («' + v.label + '») в Zapret2?\nСекция tspu_test будет записана в /etc/config/zapret2 (существующая заменяется), создаётся резервная копия, Zapret2 перезапустится.' + hlNote)) return;
 		elGenStatus.textContent = 'Применяю вариант ' + v.n + ' в Zapret2...';
-		xhr(U_APPLY + '?script=' + encodeURIComponent(v.script) + '&label=' + encodeURIComponent(v.label) + '&hostlist=' + encodeURIComponent(window.tspuApplyHostlist ? window.tspuApplyHostlist() : '') + '&l3=' + encodeURIComponent(window.tspuApplyL3 ? window.tspuApplyL3() : 'ipv4') + '&domain=' + encodeURIComponent(elDomain.value), function (t) {
+		/* Стратегия — в теле POST: универсальная-2 уже ~900 символов, а
+		   произвольная вставка упиралась в лимит строки uhttpd (4096 Б). */
+		xpost(U_APPLY, 'script=' + encodeURIComponent(v.script) +
+			'&label=' + encodeURIComponent(v.label) +
+			'&hostlist=' + encodeURIComponent(hlName) +
+			'&allow_all=' + allowAll +
+			'&l3=' + encodeURIComponent(window.tspuApplyL3 ? window.tspuApplyL3() : 'ipv4') +
+			'&domain=' + encodeURIComponent(elDomain.value), function (t) {
 			if (t.indexOf('state=ok') < 0) { elGenStatus.textContent = 'Ошибка применения: ' + t; return; }
 			var mh = t.match(/hostlist=([A-Za-z0-9_.-]+)/), hl = mh ? mh[1] : '';
 			var mr = t.match(/resolved=(\S+)/), res = mr ? mr[1] : '';

@@ -7,14 +7,28 @@
 [ "$(id -u)" = "0" ] || { echo "Запустите от root"; exit 1; }
 
 # Остановить ВСЕ фоновые инструменты приложения (ревью 3.3.0: uninstall
-# оставлял живыми канарейку/прод/валидатор/ytbest и ytsniff)
+# оставлял живыми канарейку/прод/валидатор/ttcore и ytsniff)
 [ -x /usr/bin/tspu-test ] && /usr/bin/tspu-test stop >/dev/null 2>&1
 [ -x /usr/bin/tspu-test ] && /usr/bin/tspu-test validate stop >/dev/null 2>&1
 [ -x /usr/bin/tspu-test ] && /usr/bin/tspu-test prod stop >/dev/null 2>&1
 [ -x /usr/bin/tspu-test ] && /usr/bin/tspu-test canary stop >/dev/null 2>&1
 [ -x /usr/bin/tspu-test ] && /usr/bin/tspu-test yt stop >/dev/null 2>&1
-pkill -f '[y]tsniff' 2>/dev/null
-pkill -f '[b]lockcheck2.sh' 2>/dev/null
+[ -x /usr/bin/tspu-test ] && /usr/bin/tspu-test monitor stop >/dev/null 2>&1
+[ -x /usr/bin/tspu-test ] && /usr/bin/tspu-test transport stop >/dev/null 2>&1
+# Портативная замена pkill -f: на части сборок BusyBox pgrep есть, а pkill
+# нет (сам проект документировал это в CLI). Скан /proc, свой PID пропускаем.
+kill_by_pattern() {
+    for c in /proc/[0-9]*/cmdline; do
+        P=${c%/cmdline}; P=${P##*/}
+        [ "$P" = "$$" ] && continue
+        grep -qa "$1" "$c" 2>/dev/null || continue
+        kill "$P" 2>/dev/null
+    done
+}
+kill_by_pattern 'ytsniff'
+kill_by_pattern 'blockcheck2.sh'
+kill_by_pattern '_diag'
+kill_by_pattern '_video'
 # Вернуть Zapret2, если его остановил НАШ инструмент (флаг .was от Теста/
 # Валидатора/Подбора); если Zapret2 был выключен пользователем до нас —
 # не трогаем, печатаем подсказку
@@ -49,19 +63,11 @@ rm -rf /usr/lib/lua/luci/view/tspu-test
 rm -f /www/luci-static/resources/view/tspu-test/test.js 2>/dev/null
 rm -rf /usr/share/luci/htdocs/luci-static/resources/view/tspu-test 2>/dev/null
 
-# Временные файлы теста
-rm -f /tmp/tspu_test.pid /tmp/tspu_test.status /tmp/tspu_test_run.log /tmp/tspu_test.was
-rm -f /tmp/class_test.log /tmp/class_test.log.short
-rm -f /tmp/class_report.awk /tmp/class_report.txt /tmp/class_report.d* /tmp/list_stage1.txt /tmp/class_runner.sh
-rm -f /tmp/tspu_domains.txt /tmp/class_normlist.* /tmp/class_minilist.* /tmp/tspu_curl_probe /tmp/tspu_curl_metrics.*
-rm -f /tmp/tspu_val.pid /tmp/tspu_val.status /tmp/tspu_val.log /tmp/tspu_val.report /tmp/tspu_val_run.log /tmp/tspu_validate.txt /tmp/tspu_validate_norm.txt
-rm -f /tmp/tspu_prod.pid /tmp/tspu_prod.status /tmp/tspu_prod.log /tmp/tspu_prod_run.log /tmp/tspu_prod.stop
-rm -f /tmp/tspu_can.pid /tmp/tspu_can.status /tmp/tspu_canary.log /tmp/tspu_can_run.log /tmp/tspu_can.stop
-rm -f /tmp/tspu_yt.log /tmp/tspu_ytn.log /tmp/tspu_ytn.start /tmp/tspu_yt.mode /tmp/tspu_yt.start /tmp/tspu_yt.sec /tmp/tspu_yt.exit
-rm -rf /tmp/ytbest
-rm -f /tmp/tspu_transport.txt /tmp/tspu_apply.log /tmp/tspu_profiles.log /tmp/tspu_utls.log
-rm -f /tmp/tspu_apply.script /tmp/tspu_apply.hostlist /tmp/tspu_apply.l3 /tmp/tspu_ggc_remap.conf
-rm -rf /usr/share/tspu-test/ytbest
+# Временные файлы теста: wildcard по НАШЕМУ namespace (синхронно с POSTRM
+# пакета). Поимённый список пропускал новые файлы video/diag/monitor/device.
+rm -f /tmp/tspu_* /tmp/class_* /tmp/list_stage1.txt /tmp/zapret2.backup.*
+rm -rf /tmp/ttcore
+rm -rf /usr/share/tspu-test
 
 /etc/init.d/rpcd reload 2>/dev/null
 

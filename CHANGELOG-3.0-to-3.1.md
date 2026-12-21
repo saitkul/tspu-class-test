@@ -1,14 +1,9 @@
 # TSPU test 3.0 → 3.1 — полный changelog публичного релиза
 
-Дата выпуска: 20.12.2026  
+Дата выпуска: 21.12.2026  
 Пакет: `luci-app-tspu-test` **3.1** (CLI `tspu-test`, ядро `tspu-class-test v3.0`)  
 Платформа: OpenWrt 23.05/24.x (opkg), 25.x (apk), 24.10.8 aarch64, Zapret2 в `/opt/zapret2`
 
-> **О нумерации.** Публичная версия **3.1** объединяет внутренние сборки
-> 3.1, 3.1.1–3.1.4, 3.2, 3.2.1 и 3.2.2. В коде и пакетах эти промежуточные
-> номера больше не используются: всё, что было исправлено и проверено в них,
-> входит в 3.1. Ниже перечислены изменения от официального 3.0 до этого релиза.
-> Правки 17–20.12.2026 — в §18.
 
 ## 1. Главное в 3.1
 
@@ -399,7 +394,7 @@
 - README обновлён под 3.1: новые вкладки, 11 вариантов, SABR/UMP, честный
   `ipdrop`, страница «Устройства».
 
-## 14. Исправления финальной сборки 3.1 (после 3.2.2)
+## 14. Исправления финальной сборки 3.1
 
 - **«Подбор»: статус при IP-дропе больше не теряется.** `tspu-test yt status`
   читает `/tmp/ttcore/status` через `sed`, а не `source`; сообщение
@@ -484,3 +479,170 @@
 ```sh
 curl -L -o /tmp/tspu3.ipk https://github.com/saitkul/tspu-class-test/releases/latest/download/luci-app-tspu-test_3.1_aarch64_cortex-a53.ipk
 opkg install --force-reinstall /tmp/tspu3.ipk
+```
+
+**OpenWrt 25.x (apk):**
+
+```sh
+curl -L -o /tmp/tspu3.apk https://github.com/saitkul/tspu-class-test/releases/latest/download/luci-app-tspu-test_3.1_aarch64_cortex-a53.apk
+apk add --allow-untrusted --force-non-repository /tmp/tspu3.apk
+```
+
+Для CLI-only архитектур — `...-cli.ipk` / `...-cli.apk` (см. §18.7).
+
+Конфиг Zapret2 и профиль отпечатка сохраняются. После установки выйдите из
+LuCI и войдите заново (или Ctrl+F5). Панель: **Службы → TSPU test**.
+
+## 17. Проверки перед выпуском
+
+- `dash -n`, `bash -n`, `busybox sh -n`, `shellcheck -S warning` — чисто.
+- `luac5.1 -p` для контроллера, `awk -f` для GGC-скриптов, `node --check` для
+  JS в test.htm и device.htm — чисто.
+- `build.py` — без предупреждений; ipk/apk собраны; `verify_package.py` —
+  16 файлов, 0 расхождений с src; обязательные маркеры на месте.
+- `make_zips.py` — полный и review-zip без `build/`, `dist/`, `.git/`,
+  `__pycache__/`; diff и логи включены.
+- `SHA256SUMS.txt` пакетов и архивов — на месте.
+
+## 18. Правки 17–20.12.2026 (после сборки 16.12)
+
+### 18.1. UI и генератор (17–18.12)
+- Удалены 15 строк скобочных пояснений в генераторе стратегий (`test.htm`, 17.12).
+- Подзаголовок: «Экспресс-диагностика фильтрации ТСПУ вашего провайдера. Версия: 3.1» (версия серым).
+- Удалён блок `<details>` «О пакете: описание и размер».
+- В `.tspu-quote-note` добавлено «Отключите VPN/WARP на время теста.».
+- Вкладка «Проверить устройство»: `devpage.dependent = true`; запись `device` удалена из `menu.d`.
+
+### 18.2. Блокировка кнопок Start/Stop/Clear (18.12)
+- `test.htm`: id `prod_btn_start/stop/clear`, `val_btn_*`, `can_btn_*`,
+  `mon_btn_start/refresh/stop/clear`, `sel_btn_selftest/nodes/cand/clear`;
+  `*_btn_stop` — `disabled`.
+- JS: helper `setRunBtns(prefix, running, extraIds)`; `xget()` — 4-й аргумент
+  `errHook`; Start/Stop/Clear — немедленно + `errHook`.
+
+### 18.3. Валидатор (18–19.12)
+- `genValFromText(text)`: последняя строка `/^ИТОГ:/` → `ok/flaky/real/error/fail`;
+  `genValText(v)` — маппинг для `real`.
+- `profileTest` (~строка 1670): regex `/(?:^|\n)[ \t]*state=ok/` (раньше —
+  только начало строки).
+
+### 18.4. Транспорт (19.12)
+- `tls_err_class` — детальные коды ошибок TLS: RST, EOF, TLS_TO, A-HSFLR,
+  A-PROTO, A-NOALPN, A-NOAPP, A-ILLEG, A-XX, CERT, DRP, TLS_ERR.
+- Контрольная группа ya.ru — «Контроль РФ (эталон, не режется ТСПУ)».
+- Кнопка «SNI-проба» — ручная проверка IP (SNI цели vs чужой SNI);
+  классы `open` / `sni` / `ipdrop`.
+- Ручные rr-узлы — фикс trailing newline
+  (`while IFS= read -r RA || [ -n "$RA" ]`).
+
+### 18.5. Генератор — адаптация универсальных (20.12)
+- `communityTemplate(dose, nofake, fool)`: `fool` = `badsum` | `md5` | `none`;
+  в `md5` — `:tcp_md5:` вместо `:badsum:`; при `none` — без фейков.
+- `tspuGenerate`: `badsumOk` (20, 21, 24–31), `tcpMd5Ok` (13–15), `cloneOk` (33);
+  `foolMode = badsumOk ? 'badsum' : (tcpMd5Ok ? 'md5' : 'none')`.
+- `foolNote` — подписи `pushVar` 8/9.
+- `o.push` 8/9 содержат `fool=<mode>`; `pushVar(8/9, ...)` — с `foolNote`;
+  `pushVar(10, communityTemplate(0, true, 'none'))`.
+- При `!badsumOk && !tcpMd5Ok && !cloneOk` — предупреждение перед
+  «11. Универсальная-2».
+- Универсальная-2 (community ladder) — 8 механизмов в одном circular.
+- Проверка на реальном отчёте: класс **L0-**, `multidisorder:pos=midsld`
+  AVAILABLE (TLS 1.2 и 1.3); `fool=badsum` выбран правильно;
+  универсальные 8–11 — страховка.
+
+### 18.6. Сборка (20.12)
+- `build.py`: маркеры test.htm — «Класс-тест ТСПУ провайдера» →
+  «Экспресс-диагностика…»; «(версия: v» → «tspu-subtitle».
+- `apk-tools` 3.0.12 в WSL (`/usr/local/bin/apk`).
+
+### 18.7. 8 пакетов 3.1 (20.12)
+
+| Файл | Размер | Назначение |
+|---|---:|---|
+| `luci-app-tspu-test_3.1_aarch64_cortex-a53.ipk` | ~2,53 МБ | полный (utlscurl, ytsniff внутри), OpenWrt 24.x |
+| `luci-app-tspu-test_3.1_aarch64_cortex-a53.apk` | ~2,52 МБ | полный, OpenWrt 25.x |
+| `luci-app-tspu-test_3.1_mipsel_24kc.ipk` | ~181 КБ | CLI-only, 24.x ramips/mt7621 |
+| `luci-app-tspu-test_3.1_arm_cortex-a7_neon-vfpv4.ipk` | ~181 КБ | CLI-only, 24.x ipq40xx |
+| `luci-app-tspu-test_3.1_arm_cortex-a15_neon-vfpv4.ipk` | ~181 КБ | CLI-only, 24.x ipq806x |
+| `luci-app-tspu-test_3.1_mipsel_24kc-cli.apk` | ~179 КБ | CLI-only, 25.x |
+| `luci-app-tspu-test_3.1_arm_cortex-a7_neon-vfpv4-cli.apk` | ~179 КБ | CLI-only, 25.x |
+| `luci-app-tspu-test_3.1_arm_cortex-a15_neon-vfpv4-cli.apk` | ~179 КБ | CLI-only, 25.x |
+
+- **CLI-only** — без ELF-бинарников `utlscurl`/`ytsniff` (они только aarch64,
+  Go-исходников нет).
+- **Работает в CLI-only**: Тест (shell + curl), Транспорт (SNI-проба, ремап),
+  Генератор, Канарейка, Прод-проба, Валидатор без uTLS (fallback на curl).
+- **Не работает в CLI-only**: Подбор (`ttcore.sh` → «Нет /usr/bin/ytsniff»,
+  `ttcore.sh:58`), Валидатор с uTLS (fallback «utlscurl не найден — обычный
+  curl»).
+- **aarch64** — полный (с бинарниками): `.ipk` и `.apk`.
+
+### 18.8. Документация и публикация (20.12)
+- README 3.1 (пользователь, 20743 Б) + раздел «Изменения» →
+  `[CHANGELOG-3.0-to-3.1.md](CHANGELOG-3.0-to-3.1.md)` (строка 164,
+  коммит `f2b9137`).
+- GitHub `saitkul/tspu-class-test`: `5580fa1` (3.1 + CHANGELOG, 45 files),
+  `f2b9137` (README + link), `2bc428d` (README LF).
+- `.github/workflows/build-apk.yml` (CI 3.0) — удалён; CI 3.1 — отдельной
+  задачей.
+- GitHub Releases `v3.1` — 8 пакетов + `CHANGELOG-3.0-to-3.1.md`.
+- `AGENTS.md §34` — публикация, git, PAT.
+
+## 19. Правки 21.12.2026 — Zapret2 v1.0.9 и пересборка 8 пакетов
+
+### 19.1. Zapret2 v1.0.9: что нового
+- `nfqws2 --interpreter` — режим Lua-интерпретатора без перехвата пакетов.
+- `-#` prefix — подстановка отрицательной длины переменной.
+- `winws2` `applist` — фильтр по процессам. **Только Windows**; в Linux-версии
+  `nfqws2` (OpenWrt) отсутствует.
+- `wssize_fixer` — вариант `wssize` с лечением скорости скачивания
+  (после `cutoff` увеличивает `wsize` до конца соединения). Требует
+  `NFQWS2_PORTS_TCP_KEEPALIVE` / `--wf-tcp-empty`, режет CPU.
+- `standard_success_detector` — http-ответы не-редирект и не-DPI редирект
+  считаются удачей.
+- `builder_linux` — параллельная сборка deps, `DYNAMIC=1`, `LUAEXPORT=1`,
+  примеры сборки lua-модулей.
+- AI фиксы.
+
+### 19.2. Что внедрено в TSPU test (генератор, `test.htm`)
+В `tspuGenerate` — 4 информационных блока в `o.push` (между выводом
+варианта 11 и `/* Применение в Zapret2 ... */`):
+- **«ВАРИАНТ 12: wssize_fixer»** — при `freeze`/16 КБ в отчёте. Только текст,
+  в `tspuApplyList` не включён (нужна ручная настройка firewall:
+  `NFQWS2_PORTS_TCP_KEEPALIVE`).
+- **«ВАРИАНТ 13: QUIC-блок»** — при `quic`/`QUIC`/`udp 443` в отчёте
+  (`--filter-udp=443 --payload=quic_initial --lua-desync=fake:blob=fake_default_quic:repeats=4 --lua-desync=drop`).
+- **«ПРОВЕРКА АДАПТИВНОСТИ»** — при `адаптив`/`circular`/`флап`/`Ротор`.
+- **«PER-DEVICE (TLS-стек)»** — при `device=`/`устройство`.
+
+`pushVar` не тронут (кнопок не добавлено). JScript — `JSCRIPT OK (1 blocks)`.
+Счётчики: `_hFz: 2, _hQuic: 2, _hAdapt: 2, _hDev: 2, wssize_fixer: 3`
+(все 3 — внутри нового блока).
+
+### 19.3. 8 пакетов пересобраны (21.12.2026)
+После вставки §19.2 — повторный запуск `build8.sh`:
+- ipk: EXIT=2 (ложные warnings о дисбалансе скобок JS; JScript OK;
+  файлы созданы).
+- apk: EXIT=0.
+- Размеры: aarch64 ~2.5 МБ (ipk/apk); CLI-only ipk ~178 КБ;
+  CLI-only apk ~176 КБ.
+
+### 19.4. SHA256SUMS.txt (новые хеши, 21.12.2026)
+- `b8e872d2e685a14a83693f379c7524cc604fb904082e6faab55a6add4cf95f18  luci-app-tspu-test_3.1_aarch64_cortex-a53.apk`
+- `e2ce4221634ed4603b2857a04ad52528fdb64161565f8e1d1251325b6896c24e  luci-app-tspu-test_3.1_aarch64_cortex-a53.ipk`
+- `922da1e614a81db9b78764312b463f545fecfeb0b5efac595fa5b81152925313  luci-app-tspu-test_3.1_arm_cortex-a15_neon-vfpv4-cli.apk`
+- `17ac26a4aa2f4275919c6a1c5ba84372a03c503b78b1688398b93e02fd804dbe  luci-app-tspu-test_3.1_arm_cortex-a15_neon-vfpv4.ipk`
+- `e762a217475686a6c8269dff3f6d14ce37da0f9292c40f44b04273a8864792d6  luci-app-tspu-test_3.1_arm_cortex-a7_neon-vfpv4-cli.apk`
+- `dde4c1757959ee1731427f894164cbd66ca8f1281bc20453d8b1bb0332b1d890  luci-app-tspu-test_3.1_arm_cortex-a7_neon-vfpv4.ipk`
+- `6d5a516274760c1848a560d61a444e7952b3b6bf0c866ad0a62574b081d41941  luci-app-tspu-test_3.1_mipsel_24kc-cli.apk`
+- `ce9ee73a26d65bff7ce642b84930b0eed3873a1ca94e366b9f98db4adb2bc6c3  luci-app-tspu-test_3.1_mipsel_24kc.ipk`
+
+### 19.5. GitHub Release v3.1 — обновление
+Файлы 8 пакетов и `CHANGELOG-3.0-to-3.1.md` перезаливаются в Release v3.1
+(вручную — web, drag & drop). Дополнительно — `SHA256SUMS.txt`. После
+публикации — проверить, что все 8 ассетов на месте и суммы совпадают с §19.4.
+
+### 19.6. AGENTS.md §35, §37
+Зафиксированы: §35 — Zapret2 v1.0.9 (что внедрено, что нет: applist — только
+Windows); §37 — пересборка 8 пакетов 21.12.2026, новые SHA256, обновление
+Release.

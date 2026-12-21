@@ -1180,6 +1180,7 @@ logread | grep -i -E 'dnsmasq|zapret|nfqws' | tail -n 30</pre>
 		var alive = (t.match(/alive=(\d+)/) || [])[1] === '1';
 		var el = (t.match(/elapsed=(\d+)/) || [])[1] || '0';
 		if (st === 'done') return 'Проба завершена: соединений ' + ((+ok) + (+fl)) + ', успешных ' + ok + ', отказов ' + fl + ((+ff > 0) ? ' (первый отказ на ' + ff + '-й секунде)' : '') + '. Подробности — в логе ниже.';
+		if (st === 'error') return t.replace(/^state=error\s*/, 'Ошибка: ');
 		if (st === 'running') return 'Идёт проверка: прошло ' + el + ' с, успешных соединений ' + ok + ', отказов ' + fl + '...';
 		if (st === 'starting') return 'Запуск...';
 		if (st === 'stopped') return 'Остановлено.';
@@ -2806,6 +2807,39 @@ logread | grep -i -E 'dnsmasq|zapret|nfqws' | tail -n 30</pre>
 		o.push('    «последняя миля», когда ни один одиночный механизм не держится.');
 		o.push('    Требование: ваш nfqws2 должен знать hostfakesplit/fakeddisorder/fakedsplit/tcpseg');
 		o.push('    (проверка: nfqws2 --help; неизвестная механика отбросит всю строку — тогда 8–10)');
+
+		var _hFz = (raw || '').indexOf('freeze') >= 0 || (raw || '').indexOf('16 кб') >= 0 || (raw || '').indexOf('16kb') >= 0 || (raw || '').indexOf('16 КБ') >= 0;
+		if (_hFz) {
+			o.push('');
+			o.push('=== ВАРИАНТ 12: wssize_fixer (для freeze / 16-кб блока) ===');
+			o.push('Если видео идёт, но рвётся через 16–20 КБ — попробуйте wssize_fixer (Zapret2 v1.0.9):');
+			o.push('--lua-desync=wssize_fixer:wsize=1:scale=6:cutoff=s5556');
+			o.push('ВНИМАНИЕ: требует NFQWS2_PORTS_TCP_KEEPALIVE (Linux) / --wf-tcp-empty (Windows).');
+			o.push('Режет CPU (перехват всего соединения) — не для слабых роутеров. Не дефолт.');
+			o.push('В tspuApplyList НЕ добавлен — настройка firewall не автоматизируется.');
+		}
+		var _hQuic = (raw || '').indexOf('quic') >= 0 || (raw || '').indexOf('QUIC') >= 0 || (raw || '').indexOf('udp 443') >= 0;
+		if (_hQuic) {
+			o.push('');
+			o.push('=== ВАРИАНТ 13: QUIC-блок (если ТСПУ душит QUIC/UDP 443) ===');
+			o.push('--filter-udp=443 --payload=quic_initial --lua-desync=fake:blob=fake_default_quic:repeats=4 --lua-desync=drop');
+			o.push('Это отключит QUIC (браузер откатится на TCP/TLS). Применять только если в отчёте есть признаки QUIC.');
+		}
+		var _hAdapt = (raw || '').indexOf('адаптив') >= 0 || (raw || '').indexOf('circular') >= 0 || (raw || '').indexOf('флап') >= 0 || (raw || '').indexOf('Ротор') >= 0;
+		if (_hAdapt) {
+			o.push('');
+			o.push('=== ПРОВЕРКА АДАПТИВНОСТИ ===');
+			o.push('Стратегии с circular/repeater (варианты 4–11) адаптивны: при деградации переключаются.');
+			o.push('Если «Ротор» (вариант 7) не держится — используйте «Универсальную-2» (вариант 11).');
+		}
+		var _hDev = (raw || '').indexOf('device=') >= 0 || (raw || '').indexOf('устройство') >= 0;
+		if (_hDev) {
+			o.push('');
+			o.push('=== PER-DEVICE (TLS-стек) ===');
+			o.push('Если тест запускался с устройства (телефон/ТВ) — используйте профиль отпечатка:');
+			o.push('Chrome/Android → вариант 1 или 4; iOS/Safari → вариант 4 или 7; ТВ → вариант 8.');
+			o.push('Точный отпечаток — во вкладке «Устройства».');
+		}
 		/* Применение в Zapret2: сохранить варианты для кнопок */
 		window.tspuApplyList = [];
 		function pushVar(n, arr, label) { if (arr && arr.length) window.tspuApplyList.push({ n: n, label: label, script: arr.join('\n') }); }

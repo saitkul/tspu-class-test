@@ -2036,16 +2036,21 @@ prod_stop() {
 	kill_pat '[t]spu-test _prod'
 	hs_kill_runners "_prod"
 	if prod_alive; then kill -9 "$(cat "$PROD_PIDF")" 2>/dev/null; rm -f "$PROD_PIDF"; fi
+	echo "state=stopped" > "$PROD_STATUS" 2>/dev/null
 	echo "Прод-проба остановлена."
 }
 
 prod_status() {
 	if prod_alive; then
 		cat "$PROD_STATUS" 2>/dev/null
+		echo "alive=1"
 	else
-		cat "$PROD_STATUS" 2>/dev/null || echo "state=idle"
+		ST=$(cat "$PROD_STATUS" 2>/dev/null)
+		case "$ST" in
+			state=running*) echo "state=error msg=процесс пробы не найден (упал/убит) — нажмите «Очистить отчёт» и запустите заново"; echo "alive=0" ;;
+			*) [ -n "$ST" ] && echo "$ST" || echo "state=idle"; echo "alive=0" ;;
+		esac
 	fi
-	echo "alive=$(prod_alive && echo 1 || echo 0)"
 }
 
 _prod() {
@@ -2114,7 +2119,7 @@ do_prod_start() {
 	hs_kill_runners "_prod"
 	command -v curl >/dev/null 2>&1 || { echo "state=error msg=curl not found"; exit 1; }
 	echo "state=starting" > "$PROD_STATUS"
-	/bin/sh -c "/usr/bin/tspu-test _prod \"$DOM\" \"$DUR\" > $PROD_RUNLOG 2>&1 &"
+	run_bg "/usr/bin/tspu-test _prod '$DOM' '$DUR' > $PROD_RUNLOG 2>&1"
 	if wait_alive_fn prod_alive; then echo "state=started"; else echo "state=error msg=failed to start"; head -n 3 "$PROD_RUNLOG" 2>/dev/null; exit 1; fi
 }
 

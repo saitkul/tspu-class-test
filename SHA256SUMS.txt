@@ -1,0 +1,8 @@
+b8e872d2e685a14a83693f379c7524cc604fb904082e6faab55a6add4cf95f18  luci-app-tspu-test_3.1_aarch64_cortex-a53.apk
+e2ce4221634ed4603b2857a04ad52528fdb64161565f8e1d1251325b6896c24e  luci-app-tspu-test_3.1_aarch64_cortex-a53.ipk
+922da1e614a81db9b78764312b463f545fecfeb0b5efac595fa5b81152925313  luci-app-tspu-test_3.1_arm_cortex-a15_neon-vfpv4-cli.apk
+17ac26a4aa2f4275919c6a1c5ba84372a03c503b78b1688398b93e02fd804dbe  luci-app-tspu-test_3.1_arm_cortex-a15_neon-vfpv4.ipk
+e762a217475686a6c8269dff3f6d14ce37da0f9292c40f44b04273a8864792d6  luci-app-tspu-test_3.1_arm_cortex-a7_neon-vfpv4-cli.apk
+dde4c1757959ee1731427f894164cbd66ca8f1281bc20453d8b1bb0332b1d890  luci-app-tspu-test_3.1_arm_cortex-a7_neon-vfpv4.ipk
+6d5a516274760c1848a560d61a444e7952b3b6bf0c866ad0a62574b081d41941  luci-app-tspu-test_3.1_mipsel_24kc-cli.apk
+ce9ee73a26d65bff7ce642b84930b0eed3873a1ca94e366b9f98db4adb2bc6c3  luci-app-tspu-test_3.1_mipsel_24kc.ipk

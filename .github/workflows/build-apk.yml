@@ -1,0 +1,61 @@
+name: build-apk
+
+# Сборка 8 пакетов 3.1 (AGENTS.md §31, §34):
+#   2 полных aarch64 (ipk + apk, с бинарниками utlscurl/ytsniff)
+#   3 ipk CLI-only + 3 apk CLI-only
+# Локально это делает build8.sh (WSL, путь /mnt/d/DOCS/TSPU-test) —
+# раннер адаптирует его sed-правкой пути и удаляет мусорную строку <EOF>.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  build8:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install apk-tools-static (Alpine edge)
+        run: |
+          APKV=$(wget -qO- https://dl-cdn.alpinelinux.org/alpine/edge/main/x86_64/ | grep -o 'apk-tools-static-3[^"]*\.apk' | head -1)
+          echo "apk-tools package: $APKV"
+          wget -q "https://dl-cdn.alpinelinux.org/alpine/edge/main/x86_64/$APKV"
+          tar -xzf "$APKV" sbin/apk.static
+          sudo install -m 755 sbin/apk.static /usr/local/bin/apk
+          apk --version
+
+      - name: Normalize line endings (text files only)
+        run: |
+          # CRLF -> LF для скриптов; utlscurl/ytsniff (UPX ELF) не трогаем —
+          # sed испортит их байты CR (те же грабли, что в старом workflow v3.0)
+          find src build.py build8.sh build_apk.sh -type f ! -name utlscurl ! -name ytsniff -exec sed -i 's/\r$//' {} +
+          file src/usr/bin/utlscurl src/usr/bin/ytsniff
+
+      - name: Prepare build8.sh for Linux runner
+        run: |
+          # 1) захардкоженный WSL-путь -> $GITHUB_WORKSPACE
+          sed -i 's@^cd /mnt/d/DOCS/TSPU-test.*$@cd "$GITHUB_WORKSPACE" || { echo "ERROR: cd failed"; exit 1; }@' build8.sh
+          # 2) мусорная строка <EOF> в конце файла (артефакт создания)
+          sed -i '/^<EOF>$/d' build8.sh
+          sed -n '1,8p' build8.sh
+          bash -n build8.sh && echo "SYNTAX OK"
+
+      - name: Build 8 packages
+        run: |
+          ls -lh src/usr/bin/utlscurl src/usr/bin/ytsniff
+          python3 --version
+          bash build8.sh
+
+      - name: Show dist
+        run: ls -lh dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tspu-test-3.1-dist
+          path: |
+            dist/luci-app-tspu-test_3.1_*.ipk
+            dist/luci-app-tspu-test_3.1_*.apk
+          if-no-files-found: error
